@@ -1664,7 +1664,12 @@
   "Jetzt den ALTEN Kurier öffnen: Menü → „Ins Code-Haus umziehen“ → „Adresse einfügen“.": "Now open the OLD courier: menu → “Move to the Code House” → “Paste address”.",
   "Code aus dem alten Kurier hier einfügen:": "Paste the code from the old courier here:",
   "Kein Umzugs-Code": "No moving code",
-  "Bitte im ALTEN Kurier nach dem Umzug „Kontakte und Chats kopieren“ tippen.": "Please tap “Copy contacts and chats” in the OLD courier after moving."
+  "Bitte im ALTEN Kurier nach dem Umzug „Kontakte und Chats kopieren“ tippen.": "Please tap “Copy contacts and chats” in the OLD courier after moving.",
+  "In die OFFK3Y-App umziehen": "Move to the OFFK3Y app",
+  "Zieh in die OFFK3Y-App um: Sie lädt nur vom Medion unterschriebenen Code und läuft über Tor. Kontakte, Chats und Gruppen kommen mit.": "Move to the OFFK3Y app: it loads only code signed offline and runs over Tor. Contacts, chats and groups come along.",
+  "Umzug aus dem alten Kurier: 1. Adresse kopieren. 2. Im alten Kurier unter Info „…umziehen“ tippen. 3. Hier Kontakte und Chats einfügen.": "Moving from the old courier: 1. Copy address. 2. In the old courier tap “…move” under Info. 3. Paste contacts and chats here.",
+  "1. Auf offk3y.de → Installieren → „App laden“ und die App einrichten.\n2. In der App: Menü → „Meine Adresse kopieren“.\n3. Hier „Adresse einfügen“ tippen.\n\nDiesen Browser-Kurier erst schließen, wenn in der App alles da ist.": "1. On offk3y.de → Install → “Download app” and set up the app.\n2. In the app: menu → “Copy my address”.\n3. Tap “Paste address” here.\n\nOnly close this browser courier once everything is in the app.",
+  "Bitte im NEUEN Kurier zuerst „Meine Adresse kopieren“ tippen.": "Please first tap “Copy my address” in the NEW courier."
  },
  "muster": [
   {

@@ -121,7 +121,7 @@
       '<img class="inst-logo" src="icon-notizen-192.png" alt="" width="96" height="96">' +
       '<h1 class="inst-name" aria-label="OFFK3Y">' + NEON + '</h1><p class="inst-titel">' + A.titel + '</p>' +
       '<p class="inst-unter">' + A.unter + "</p>" +
-      '<a class="inst-knopf" href="/app.apk" download>' + A.knopf + "</a>" +
+      '<a class="inst-knopf" href="' + (location.hostname === "offk3y.github.io" ? "https://offk3y.de/app.apk" : "/app.apk") + '" download>' + A.knopf + "</a>" +
       schritte(A.schritte, []) + '<p class="inst-klein">' + A.klein + "</p>" +
       '<div class="inst-orbot"><p class="inst-unter">' + A.tor + '</p><a class="inst-orbot-link" href="https://play.google.com/store/apps/details?id=org.torproject.torbrowser" target="_blank" rel="noopener noreferrer">Tor Browser · Play Store</a>' +
       '<a class="inst-orbot-link" href="https://www.torproject.org/download/" target="_blank" rel="noopener noreferrer">torproject.org</a></div>' +
