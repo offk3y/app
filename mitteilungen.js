@@ -212,7 +212,7 @@
   function zeitText(t) {
     const d = new Date(t), h = new Date(); h.setHours(0, 0, 0, 0);
     const x = new Date(d); x.setHours(0, 0, 0, 0);
-    const tage = Math.round((h - x) / 86400000), uhr = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    const tage = Math.round((h - x) / 86400000), uhr = window.uhrzeitHM(d);
     return tage <= 0 ? uhr : tage === 1 ? "Gestern " + uhr : String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + ". " + uhr;
   }
   const ARTEN = [["sprache", "Sprachnachricht", "Sprachnachrichten"], ["bild", "Foto", "Fotos"], ["video", "Videonotiz", "Videonotizen"], ["codec", "Codec-Nachricht", "Codec-Nachrichten"],

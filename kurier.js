@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.81.26.K";
+const FASSUNG = "V 1.82.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -666,7 +666,7 @@ async function briefGescannt(text) {
   schreib("brief", { i, d: b64uKurz(d), p: b64uKurz(p), s: b64uKurz(s), b: typeof r.b === "string" ? r.b : "" }); briefPrivCache = null;
   if (alt) { const h = lies("huelle", {}); for (const a of Object.keys(h)) if (h[a].q === "sb") delete h[a]; schreib("huelle", h); }
   for (const k of kontakte) await briefHuelle(k);
-  hinweisFenster("Goldbrief aktiv ✓", "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein goldenes Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.", "ok");
+  hinweisFenster("Goldbrief aktiv ✓", "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein Siegel oder Schloss im Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.", "ok");
   torNeuZeigen(); try { wegZeigen(1); } catch (x) {   }
   for (const k of kontakte.filter((x) => x.pub && !x.getrennt && !x.einseitig)) { await huelleZustandSenden(k); await new Promise((ok) => setTimeout(ok, 200)); }
 }
@@ -2717,7 +2717,7 @@ function zeitText(ms) {
   const d = new Date(ms), z = (n) => String(n).padStart(2, "0");
   const heute = new Date(); heute.setHours(0, 0, 0, 0);
   const tag = new Date(d); tag.setHours(0, 0, 0, 0);
-  const uhr = z(d.getHours()) + ":" + z(d.getMinutes());
+  const uhr = window.uhrzeitHM(d);
   if (tag.getTime() === heute.getTime()) return uhr;
   return z(d.getDate()) + "." + z(d.getMonth() + 1) + ". " + uhr;
 }
@@ -2732,7 +2732,7 @@ function vorschauText(e) {
   if (e.verdeckt) return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + (window.tarnVorschau ? window.tarnVorschau(e.text || "", e.mid || "") : "🔒 Verdeckte Nachricht");
   return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + (e.text || "");
 }
-function uhrText(ms) { const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return z(d.getHours()) + ":" + z(d.getMinutes()); }
+function uhrText(ms) { return window.uhrzeitHM(new Date(ms)); }
 function tagText(ms) {
   const d = new Date(ms), h = new Date(); h.setHours(0, 0, 0, 0);
   const t = new Date(d); t.setHours(0, 0, 0, 0);
@@ -9004,7 +9004,7 @@ function torZeichen(adr) {
   const st = torStandVon(adr); if (st === null) return null;
   let g = "";
   if (!istGruppe(adr)) { const k = kontakte.find((x) => x.adresse === adr); g = k && k.offline ? "g" : k && k.sb ? "b" : ""; }
-  return st ? "1" + g : "0" + (g ? "g" : "");
+  return (st ? "1" : "0") + g;
 }
 window.torZeichen = torZeichen;
 function standVonPaket(d) {
@@ -9035,7 +9035,7 @@ function standAnzeige(s, name) {
       : meinGold ? " – eure Nachrichten liegen in zwei Umschlägen."
       : s.og ? ". Mit Goldbrief oder eigenem Gerät lägen eure Nachrichten in zwei Umschlägen." : ". Mit einem eigenen Goldbrief lägen eure Nachrichten in zwei Umschlägen.");
   }
-  return { w: !gold ? (s.tr === null ? "" : s.tr ? "1" : "0") : s.tr === 0 ? "0g" : s.og ? "1g" : "1b", art: s.tr === 0 ? "rot" : gold ? "gold" : "blau", tor, gold: g };
+  return { w: !gold ? (s.tr === null ? "" : s.tr ? "1" : "0") : (s.tr === 0 ? "0" : "1") + (s.og ? "g" : "b"), art: s.tr === 0 ? "rot" : s.og ? "gold" : "blau", tor, gold: g };
 }
 function standFuellen(k, a) {
   k.textContent = ""; k.className = "schutz-kasten fs-" + a.art;
@@ -9147,13 +9147,13 @@ function wegZeigen(n) {
   const zeige = (tor) => {
     const brief = !!briefMein(), geraet = istOfflineKurier(), gold = brief || geraet;
     const was = geraet && brief ? "OFFK3Y-Gerät + Goldbrief" : geraet ? "OFFK3Y-Gerät" : "Goldbrief";
-    if (w) w.dataset.tor = tor ? (geraet ? "1g" : brief ? "1b" : "1") : gold ? "0g" : "0";
+    if (w) w.dataset.tor = (tor ? "1" : "0") + (geraet ? "g" : brief ? "b" : "");
     z.textContent = (tor ? "Mit Tor" : "Ohne Tor") + (gold ? " + " + was : "");
     if (t) t.textContent = tor
-      ? (geraet ? "Der stärkste Schutz: zwei Umschläge mit allen, die auch ein goldenes Wappen haben – und keine IP beim Server."
-        : brief ? "Starker Schutz: zwei Umschläge mit allen, die auch ein goldenes Wappen haben – und keine IP beim Server. Noch stärker mit einem OFFK3Y-Gerät: dort bleiben die Schlüssel offline."
+      ? (geraet ? "Der stärkste Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server."
+        : brief ? "Starker Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server. Noch stärker mit einem OFFK3Y-Gerät: dort bleiben die Schlüssel offline."
               : "Verschlüsselt und nicht zuordenbar – der Server sieht keine IP. Noch stärker mit Goldbrief oder OFFK3Y-Gerät.")
-      : (gold ? "Zwei Umschläge mit allen, die auch ein goldenes Wappen haben – aber der Server sieht deine IP-Adresse. Mit Tor wird dein Wappen ganz gold."
+      : (gold ? "Zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – aber der Server sieht deine IP-Adresse. " + (geraet ? "Mit Tor wird dein Wappen ganz gold." : "Mit Tor wird dein Wappen blau.")
               : "Verschlüsselt – aber der Server sieht deine IP-Adresse. Mehr Schutz: die OFFK3Y-App (Android) oder Orbot, dazu ein Goldbrief.");
   };
   const fertig = () => {

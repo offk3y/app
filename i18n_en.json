@@ -1026,9 +1026,7 @@
   "Ohne Tor + OFFK3Y-Gerät": "Without Tor + OFFK3Y device",
   "Mit Tor + OFFK3Y-Gerät + Schlüsselbrief": "With Tor + OFFK3Y device + key letter",
   "Ohne Tor + OFFK3Y-Gerät + Schlüsselbrief": "Without Tor + OFFK3Y device + key letter",
-  "Der stärkste Schutz: zwei Umschläge mit allen, die auch ein goldenes Wappen haben – und keine IP beim Server.": "The strongest protection: two envelopes with everyone who also has a golden shield – and no IP at the server.",
   "Verschlüsselt und nicht zuordenbar – der Server sieht keine IP. Noch stärker mit Schlüsselbrief oder OFFK3Y-Gerät.": "Encrypted and untraceable – the server sees no IP. Even stronger with a key letter or an OFFK3Y device.",
-  "Zwei Umschläge mit allen, die auch ein goldenes Wappen haben – aber der Server sieht deine IP-Adresse. Mit Tor wird dein Wappen ganz gold.": "Two envelopes with everyone who also has a golden shield – but the server sees your IP address. With Tor your shield turns fully gold.",
   "Verschlüsselt – aber der Server sieht deine IP-Adresse. Mehr Schutz: die OFFK3Y-App (Android) oder Orbot, dazu ein Schlüsselbrief.": "Encrypted – but the server sees your IP address. More protection: the OFFK3Y app (Android) or Orbot, plus a key letter.",
   "Dieser Schlüsselbrief gehört jetzt zu deinem OFFK3Y. Du hast aber schon einen – soll der neue ihn ersetzen? Du kannst den neuen auch später noch einmal scannen.": "This key letter now belongs to your OFFK3Y. But you already have one – should the new one replace it? You can also scan the new one again later.",
   "Goldbrief": "Gold letter",
@@ -1041,7 +1039,6 @@
   "Dieser Goldbrief wurde schon von einem anderen OFFK3Y benutzt – er funktioniert kein zweites Mal. Bitte melde dich bei OFFK3Y (Menü → Problem melden).": "This gold letter has already been used by another OFFK3Y – it does not work a second time. Please contact OFFK3Y (Menu → Report a problem).",
   "Dieser Goldbrief ist nicht echt.": "This gold letter is not genuine.",
   "Goldbrief aktiv ✓": "Gold letter active ✓",
-  "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein goldenes Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.": "With every contact who also has a gold letter or an OFFK3Y device, every message now travels in two envelopes. A golden shield on the profile picture shows: this contact has a gold letter or an OFFK3Y device.\n\nYou can destroy the letter now – it does not work a second time.",
   "Mit Tor + Goldbrief": "With Tor + gold letter",
   "Ohne Tor + Goldbrief": "Without Tor + gold letter",
   "Mit Tor + OFFK3Y-Gerät + Goldbrief": "With Tor + OFFK3Y device + gold letter",
@@ -1602,7 +1599,6 @@
   "Ausweis noch unterwegs": "ID still on its way",
   " Laut Server über Tor (Orbot) – im Browser vom Handy selbst nicht nachprüfbar. Ganz sicher: die OFFK3Y-App oder die .onion-Adresse.": " Over Tor according to the server (Orbot) – the phone itself cannot verify this in the browser. Fully verified: the OFFK3Y app or the .onion address.",
   "Laut Server über Tor (Orbot) – im Browser vom Handy selbst nicht nachprüfbar. Ganz sicher: die OFFK3Y-App oder die .onion-Adresse.": "Over Tor according to the server (Orbot) – the phone itself cannot verify this in the browser. Fully verified: the OFFK3Y app or the .onion address.",
-  "Starker Schutz: zwei Umschläge mit allen, die auch ein goldenes Wappen haben – und keine IP beim Server. Noch stärker mit einem OFFK3Y-Gerät: dort bleiben die Schlüssel offline.": "Strong protection: two envelopes with everyone who also has a golden crest – and no IP at the server. Even stronger with an OFFK3Y device: there the keys stay offline.",
   "Echt ist nur diese Onion-Adresse und dieses App-Zertifikat. Beides gehört zum unterschriebenen Kurier – der Server kann es nicht ändern.": "Only this onion address and this app certificate are genuine. Both are part of the signed courier – the server cannot change them.",
   "Ausweis": "ID",
   "bestätigt ✓": "confirmed ✓",
@@ -1612,7 +1608,12 @@
   "OFFK3Y-Ausweis": "OFFK3Y ID",
   "bestätigt": "confirmed",
   "bestätigt am": "confirmed on",
-  "beantragt am": "requested on"
+  "beantragt am": "requested on",
+  "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein Siegel oder Schloss im Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.": "With every contact who also has a gold letter or an OFFK3Y device, every message now travels in two envelopes. A seal or lock in the shield on the profile picture shows: this contact has a gold letter or an OFFK3Y device.\n\nYou can destroy the letter now – it does not work a second time.",
+  "Der stärkste Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server.": "The strongest protection: two envelopes with everyone who also has a seal or lock in their shield – and no IP at the server.",
+  "Starker Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server. Noch stärker mit einem OFFK3Y-Gerät: dort bleiben die Schlüssel offline.": "Strong protection: two envelopes with everyone who also has a seal or lock in their shield – and no IP at the server. Even stronger with an OFFK3Y device: there the keys stay offline.",
+  "Zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – aber der Server sieht deine IP-Adresse. Mit Tor wird dein Wappen ganz gold.": "Two envelopes with everyone who also has a seal or lock in their shield – but the server sees your IP address. With Tor your shield turns fully gold.",
+  "Zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – aber der Server sieht deine IP-Adresse. Mit Tor wird dein Wappen blau.": "Two envelopes with everyone who also has a seal or lock in their shield – but the server sees your IP address. With Tor your shield turns blue."
  },
  "muster": [
   {
