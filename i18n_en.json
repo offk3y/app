@@ -1651,7 +1651,27 @@
   "Doppelt verschlüsselt mit Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen gold": "Double-encrypted with shield contacts · server sees your IP · with Tor: shield gold",
   "Doppelt verschlüsselt mit Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen blau": "Double-encrypted with shield contacts · server sees your IP · with Tor: shield blue",
   "Verschlüsselt · Server sieht deine IP · stärker: OFFK3Y-App mit Tor + Goldbrief": "Encrypted · server sees your IP · stronger: OFFK3Y app with Tor + Gold letter",
-  " · Tor laut Server (im Browser nicht prüfbar)": " · Tor according to server (not verifiable in the browser)"
+  " · Tor laut Server (im Browser nicht prüfbar)": " · Tor according to server (not verifiable in the browser)",
+  "Doppelt verschlüsselt mit anderen Wappen-Kontakten · keine IP beim Server · Schlüssel offline": "Double-encrypted with other shield contacts · no IP at the server · keys offline",
+  "Doppelt verschlüsselt mit anderen Wappen-Kontakten · keine IP beim Server · noch stärker: OFFK3Y-Gerät": "Double-encrypted with other shield contacts · no IP at the server · even stronger: OFFK3Y device",
+  "Doppelt verschlüsselt mit anderen Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen gold": "Double-encrypted with other shield contacts · server sees your IP · with Tor: shield gold",
+  "Doppelt verschlüsselt mit anderen Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen blau": "Double-encrypted with other shield contacts · server sees your IP · with Tor: shield blue",
+  "Doppelt verschlüsselt wird zwischen zwei Kontakten, die beide ein Schloss oder einen Umschlag im Wappen haben.": "Double encryption happens between two contacts who both have a lock or an envelope in their shield.",
+  "OFFK3Y-Gerät mit Tor": "OFFK3Y device with Tor",
+  "Bester Schutz: Schlüssel offline, doppelt verschlüsselt, keine IP beim Server.": "Best protection: keys offline, double-encrypted, no IP at the server.",
+  "OFFK3Y-Gerät ohne Tor": "OFFK3Y device without Tor",
+  "Schlüssel offline, doppelt verschlüsselt – aber der Server sieht die IP.": "Keys offline, double-encrypted – but the server sees the IP.",
+  "Goldbrief mit Tor": "Gold letter with Tor",
+  "Doppelt verschlüsselt, keine IP beim Server – Schlüssel liegen auf dem Handy.": "Double-encrypted, no IP at the server – keys are on the phone.",
+  "Goldbrief ohne Tor": "Gold letter without Tor",
+  "Doppelt verschlüsselt – aber der Server sieht die IP.": "Double-encrypted – but the server sees the IP.",
+  "Nur Tor": "Tor only",
+  "Verschlüsselt, keine IP beim Server.": "Encrypted, no IP at the server.",
+  "Verschlüsselt – aber der Server sieht die IP. Am wenigsten geschützt.": "Encrypted – but the server sees the IP. Least protected.",
+  "Bitcoin und PGP": "Bitcoin and PGP",
+  "Guthaben, Empfangen, Zahlungen vorbereiten – unterschreiben kann nur dein OFFK3Y-Gerät.": "Balance, receiving, preparing payments – only your OFFK3Y device can sign.",
+  "PGP-Blöcke zum OFFK3Y-Gerät bringen und fertige abholen – lesen und schreiben nur offline.": "Bring PGP blocks to the OFFK3Y device and collect finished ones – reading and writing only offline.",
+  "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein Umschlag oder Schloss im Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.": "With every contact who also has a Gold letter or an OFFK3Y device, every message now lies in two envelopes. An envelope or lock in the shield on the profile picture shows: this contact has a Gold letter or an OFFK3Y device.\n\nYou can now destroy the letter – it does not work a second time."
  },
  "muster": [
   {
