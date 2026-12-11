@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.90.26.K";
+const FASSUNG = "V 1.91.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -9329,6 +9329,7 @@ function stufeKlappen() {
 const UMZ_PRAEFIX = "UMZ1.";
 const CODE_HAUS_ADRESSE = "https://offk3y.github.io/app/";
 const imCodeHaus = () => location.hostname === "offk3y.github.io";
+const androidHier = () => /Android/i.test(navigator.userAgent || "");
 async function umzugVonKontakt(k, neu, npub) {
   if (!k || !kontakte.includes(k) || !/^[0-9a-f]{32}$/.test(neu) || !/^04[0-9a-f]{128}$/.test(npub) || neu === meineAdresse || neu === k.adresse) return;
   const name = await umzugUebernehmen(k, k.adresse, neu, npub);
@@ -9347,20 +9348,23 @@ async function textInZwischenablage(t, frage) {
 }
 function umzugKnoepfe() {
   const alt = !window.NotizenApp && !imCodeHaus() && /(^|\.)offk3y\.de$/i.test(location.hostname);
-  const neu = imCodeHaus() && !lies("umzug_fertig", false);
+  const neu = (imCodeHaus() || !!window.NotizenApp) && !lies("umzug_fertig", false) && !kontakte.length;
+  const ab = document.getElementById("m-umzug-alt"); if (ab) ab.textContent = androidHier() ? "In die OFFK3Y-App umziehen" : "Ins Code-Haus umziehen";
   for (const [id, an] of [["m-umzug-alt", alt], ["m-umzug-adresse", neu], ["m-umzug-einfuegen", neu]]) { const b = document.getElementById(id); if (b) b.classList.toggle("weg", !an); }
   const h = document.getElementById("m-umzug-hinweis"); if (h) h.classList.toggle("weg", !(alt || neu));
-  if (h) h.textContent = alt ? "Zieh in den geprüften Kurier um: Sein Programm ist vom Medion unterschrieben und kommt nicht vom Server. Kontakte, Chats und Gruppen kommen mit."
-    : "Umzug aus dem alten Kurier: 1. Adresse kopieren. 2. Im alten Kurier „Ins Code-Haus umziehen“. 3. Hier Kontakte und Chats einfügen.";
+  if (h) h.textContent = alt ? (androidHier() ? "Zieh in die OFFK3Y-App um: Sie lädt nur vom Medion unterschriebenen Code und läuft über Tor. Kontakte, Chats und Gruppen kommen mit."
+      : "Zieh in den geprüften Kurier um: Sein Programm ist vom Medion unterschrieben und kommt nicht vom Server. Kontakte, Chats und Gruppen kommen mit.")
+    : "Umzug aus dem alten Kurier: 1. Adresse kopieren. 2. Im alten Kurier unter Info „…umziehen“ tippen. 3. Hier Kontakte und Chats einfügen.";
 }
 { const b = document.getElementById("m-umzug-alt"); if (b) b.onclick = () => {
-    hinweisFenster("Ins Code-Haus umziehen",
-      "1. In Safari öffnen: offk3y.github.io/app → Teilen → „Zum Home-Bildschirm“.\n2. Das neue Symbol öffnen, ganz schließen, neu öffnen und einrichten.\n" +
-      "3. Im NEUEN Kurier: Menü → „Meine Adresse kopieren“.\n4. Hier „Adresse einfügen“ tippen.\n\nDieses alte Symbol erst löschen, wenn im neuen alles da ist.",
+    hinweisFenster(androidHier() ? "In die OFFK3Y-App umziehen" : "Ins Code-Haus umziehen", androidHier()
+      ? "1. Auf offk3y.de → Installieren → „App laden“ und die App einrichten.\n2. In der App: Menü → „Meine Adresse kopieren“.\n3. Hier „Adresse einfügen“ tippen.\n\nDiesen Browser-Kurier erst schließen, wenn in der App alles da ist."
+      : "1. In Safari öffnen: offk3y.github.io/app → Teilen → „Zum Home-Bildschirm“.\n2. Das neue Symbol öffnen, ganz schließen, neu öffnen und einrichten.\n" +
+        "3. Im NEUEN Kurier: Menü → „Meine Adresse kopieren“.\n4. Hier „Adresse einfügen“ tippen.\n\nDieses alte Symbol erst löschen, wenn im neuen alles da ist.",
       "info", "Adresse einfügen", async () => {
         const t = await textAusZwischenablage("Adresse aus dem neuen Kurier hier einfügen:");
         const m = /^UMZ1\.([0-9a-f]{32})\.(04[0-9a-f]{128})$/.exec(t);
-        if (!m) { hinweisFenster("Keine Umzugs-Adresse", "Bitte im NEUEN Kurier (offk3y.github.io) zuerst „Meine Adresse kopieren“ tippen.", "fehler"); return; }
+        if (!m) { hinweisFenster("Keine Umzugs-Adresse", "Bitte im NEUEN Kurier zuerst „Meine Adresse kopieren“ tippen.", "fehler"); return; }
         if (m[1] === meineAdresse) { hinweisFenster("Gleicher Kurier", "Das ist die Adresse dieses Kuriers – bitte die aus dem NEUEN Kurier kopieren.", "fehler"); return; }
         const mit = kontakte.filter((k) => k.pub && !systemChat(k.adresse));
         if (!await bestaetigen("Umzug starten?", mit.length + " Kontakte bekommen verschlüsselt deine neue Adresse und stellen selbst um. Danach kopierst du Kontakte und Chats in den neuen Kurier.", "Umziehen", undefined, "ok")) return;
