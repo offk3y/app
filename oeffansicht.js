@@ -258,7 +258,7 @@
 
   let gsp = null;
   const gspKomm = (e) => ((e.von === "ich" ? e.km : e.kmw) || []).filter((c) => c && typeof c.x === "string" && c.x);
-  const gspUhr = (t) => { if (!t) return ""; const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  const gspUhr = (t) => { if (!t) return ""; return window.uhrzeitHM(new Date(t)); };
   let unbSpeichern = null;
   function gspName(e, a) {
     if (!a) return "Unbekannt";

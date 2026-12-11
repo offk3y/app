@@ -111,8 +111,8 @@ html.ruhig #nd-ebene{animation:none}
     ebene.classList.remove("weg"); innen.scrollTop = 0;
     try { x.focus({ preventScroll: true }); } catch (y) {   }
   }
-  function uhr(ms) { if (!ms) return "–"; const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return z(d.getHours()) + ":" + z(d.getMinutes()) + ":" + z(d.getSeconds()); }
-  function datum(ms) { if (!ms) return "–"; const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return z(d.getDate()) + "." + z(d.getMonth() + 1) + "." + d.getFullYear() + " " + z(d.getHours()) + ":" + z(d.getMinutes()); }
+  function uhr(ms) { if (!ms) return "–"; return window.uhrzeitHM(new Date(ms), true); }
+  function datum(ms) { if (!ms) return "–"; const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return z(d.getDate()) + "." + z(d.getMonth() + 1) + "." + d.getFullYear() + " " + window.uhrzeitHM(d); }
   function rest(ms) {
     const r = ms - Date.now(); if (r <= 0) return "abgelaufen";
     const h = Math.round(r / 3600000); return h < 48 ? "noch " + Math.max(1, h) + " Std." : "noch " + Math.round(h / 24) + " Tage";

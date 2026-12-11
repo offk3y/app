@@ -5,6 +5,11 @@
   try { sprache = localStorage.getItem(SCHLUESSEL); } catch (x) { sprache = null; }
   if (sprache !== "de" && sprache !== "en") sprache = String(navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en";
   window.SPRACHE = sprache;
+  window.uhrzeitHM = function (d, sek) {
+    const z = (n) => String(n).padStart(2, "0"), s = sek ? ":" + z(d.getSeconds()) : "", h = d.getHours();
+    return sprache === "en" ? (h % 12 || 12) + ":" + z(d.getMinutes()) + s + (h < 12 ? " AM" : " PM") : z(h) + ":" + z(d.getMinutes()) + s;
+  };
+  window.stundeText = function (d) { const h = d.getHours(); return sprache === "en" ? (h % 12 || 12) + (h < 12 ? " AM" : " PM") : String(h).padStart(2, "0") + " Uhr"; };
   window.spracheSetzen = function (s) {
     try { localStorage.setItem(SCHLUESSEL, s); } catch (x) {   }
     try { location.replace(new URL("./", location.href).href); } catch (x) { location.reload(); }

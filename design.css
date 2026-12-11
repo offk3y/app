@@ -2611,3 +2611,5 @@ html body #kf-box button.kf-mk-knopf { background: none !important; box-shadow: 
   box-shadow: 0 0 18px -8px rgba(60, 196, 245, .55) !important; text-align: center !important; color: var(--ok-eis-hell) !important;
   font: 500 12px var(--mono) !important; letter-spacing: .16em !important; text-transform: uppercase; }
 #m-btc-knopf:active { background: rgba(60, 196, 245, .14) !important; }
+html[lang="en"] #blasen .bl.ein:not(.hinweis) .bl-zeit::before { content: "Received · decrypted ·"; }
+html[lang="en"] #blasen .bl.aus:not(.hinweis) .bl-zeit::before { content: "Sent ·"; }

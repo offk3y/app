@@ -547,7 +547,7 @@ html.ruhig #btc-ebene{animation:none}
       const s = el("div", "btc-summe", btc(daten.guthaben.bestaetigt + daten.guthaben.offen)); s.appendChild(el("span", "", "BTC")); k.appendChild(s);
       k.appendChild(zeile("Bestätigt", btc(daten.guthaben.bestaetigt) + " BTC"));
       if (daten.guthaben.offen) k.appendChild(zeile("Unbestätigt", (daten.guthaben.offen > 0 ? "+" : "") + btc(daten.guthaben.offen) + " BTC"));
-      k.appendChild(zeile("Stand", new Date(daten.zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"));
+      k.appendChild(zeile("Stand", window.uhrzeitHM(new Date(daten.zeit)) + (window.SPRACHE === "en" ? "" : " Uhr")));
     } else {
       const s = el("div", "btc-summe", laedt ? "…" : "–"); s.appendChild(el("span", "", "BTC")); k.appendChild(s);
       k.appendChild(el("p", "btc-leise", laedt ? "Guthaben wird abgefragt …" : "Noch nicht abgefragt."));
