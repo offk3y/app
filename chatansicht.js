@@ -38,9 +38,7 @@
   const ruhig = () => document.documentElement.classList.contains("ruhig") || !Element.prototype.animate;
   let fliegt = false, getippt = "", vonListe = "", listeY = 0;
   const weich = (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
-  const SAFARI_STRICH = true;
   const KOPF_NAME = "chat-name";
-  const skalaVon = (e) => { const t = e ? getComputedStyle(e).transform : "none", m = t && t !== "none" ? t.match(/matrix\(([^,]+),\s*([^,]+)/) : null; return m ? Math.hypot(+m[1], +m[2]) || 1 : 1; };
   const sxW = (e) => { const v = e ? parseFloat(getComputedStyle(e).getPropertyValue("--sx-w")) : NaN; return isFinite(v) && v > 0 ? v : 0; };
   function strichSetzen(nk, w) {
     if (!nk || !(w > 0)) return; nk.__w = w;
@@ -154,16 +152,6 @@
     const zu = document.getElementById("b-chat-zu"), name = document.getElementById("chat-name"), blasen = document.getElementById("blasen"), ein = document.querySelector("#t-chat .eingabe");
     if (blasen) { const b = [...blasen.children].slice(-8).reverse(); b.forEach((e, n) => e.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 320, delay: 200 + n * 70, easing: EASE, fill: "backwards" })); }
     if (ein) ein.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 340, delay: 480, easing: EASE, fill: "backwards" });
-  }
-  function tastaturVorab() {
-    if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) return null;
-    const e = document.createElement("input"); e.type = "text"; e.tabIndex = -1; e.setAttribute("aria-hidden", "true"); e.autocomplete = "off";
-    e.setAttribute("inputmode", "none");
-    e.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none;";
-    document.body.appendChild(e);
-    try { e.focus({ preventScroll: true }); } catch (x) { e.focus(); }
-    setTimeout(() => e.remove(), 5000);
-    return e;
   }
   let ausblend = [];
   function ausblendHalten(zeile, wert) { ausblend = ausblend.concat(...zeile.map((e) => e ? e.getAnimations() : [])); }

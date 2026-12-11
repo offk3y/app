@@ -4,66 +4,11 @@
   if (!cv || !cv.getContext) return;
   const c = cv.getContext("2d");
   const RM = { get matches() { return document.documentElement.classList.contains("ruhig"); } };
-  const HEX = "0123456789ABCDEF", B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+  const HEX = "0123456789ABCDEF";
   const SCHRIFT = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const zeichen = (hex) => hex ? HEX[Math.random() * 16 | 0] + HEX[Math.random() * 16 | 0] : B64[Math.random() * B64.length | 0];
-  let W = 0, H = 0, DPR = 1, raf = 0, last = 0, now = 0, k = 0, kZiel = 0, strahlY = -999;
-  let teile = [];
+  let W = 0, H = 0, DPR = 1, raf = 0, last = 0, now = 0;
 
-  const P = { unten: false, x: 0, t: 0, vx: 0, bewegt: false };
-  document.addEventListener("touchstart", (e) => { const t = e.touches[0]; if (!t) return; P.unten = true; P.bewegt = false; P.x = t.clientX; P.t = e.timeStamp; P.vx = 0; }, { passive: true });
-  document.addEventListener("touchmove", (e) => {
-    const t = e.touches[0]; if (!t || !P.unten) return;
-    const dt = Math.max(4, e.timeStamp - P.t);
-    P.vx = P.vx * .6 + ((t.clientX - P.x) / dt) * .4; P.x = t.clientX; P.t = e.timeStamp; P.bewegt = true;
-    wecken();
-  }, { passive: true });
-  const los = () => { P.unten = false; };
-  document.addEventListener("touchend", los, { passive: true });
-  document.addEventListener("touchcancel", los, { passive: true });
-
-  function bruchstueck() {
-    const n = Math.random() < .5 ? 3 : 4, m = [];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (Math.random() < .5) m.push([x - (n - 1) / 2, y - (n - 1) / 2]);
-    while (m.length < 3) m.push([Math.floor(Math.random() * n) - (n - 1) / 2, Math.floor(Math.random() * n) - (n - 1) / 2]);
-    return m;
-  }
-  function finder() {
-    const m = [];
-    for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
-      const ring = x === 0 || y === 0 || x === 6 || y === 6, kern = x >= 2 && x <= 4 && y >= 2 && y <= 4;
-      if (ring || kern) m.push([x - 3, y - 3]);
-    }
-    return m;
-  }
-  function neuesTeil(t, erst) {
-    const r = Math.random();
-    t.art = r < .62 ? 0 : r < .9 ? 1 : 2;
-    t.m = t.art === 1 ? bruchstueck() : t.art === 2 ? finder() : [[0, 0]];
-    t.s = t.art === 0 ? rnd(5, 11) : t.art === 1 ? rnd(4, 7) : rnd(2.6, 3.8);
-    t.tiefe = rnd(.45, 1);
-    t.s *= .7 + .3 * t.tiefe;
-    t.v = rnd(9, 22) * t.tiefe;
-    t.drift = rnd(-3, 3);
-    t.r = rnd(0, Math.PI * 2); t.vr = rnd(-.25, .25) * (t.art === 2 ? .5 : 1);
-    t.ph = rnd(0, Math.PI * 2); t.hell = Math.random() < .14;
-    t.x = rnd(-10, W + 10);
-    t.gr = t.s * (t.art === 2 ? 4 : t.art === 1 ? 2.2 : 0.9);
-    t.hex = Math.random() < .55;
-    t.fs = Math.round(8 + 4 * t.tiefe);
-    t.lh = Math.round(t.fs * 1.18);
-    t.len = Math.round(rnd(5, 9) + 5 * t.tiefe) + (t.art === 2 ? 3 : 0);
-    t.ch = Array.from({ length: t.len }, () => zeichen(t.hex));
-    t.wechsel = rnd(.4, 1.6);
-    const lang = t.gr + t.len * t.lh;
-    t.y = erst ? rnd(-H * .1, H + lang * .5) : -t.gr - rnd(0, H * .35);
-    return t;
-  }
-  function aufbauen() {
-    const n = Math.round(Math.min(30, Math.max(12, W * H / 16000)));
-    teile = []; for (let i = 0; i < n; i++) teile.push(neuesTeil({}, true));
-  }
+  document.addEventListener("touchmove", () => wecken(), { passive: true });
 
   const CW = 11, CHH = 14;
   const MODI = { start: { leer: .2, f: 1, anteil: .025, takt: 160 }, app: { leer: .55, f: .55, anteil: .008, takt: 450 } };
@@ -111,74 +56,7 @@
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cv.style.width = W + "px"; cv.style.height = H + "px";
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    aufbauen(); wandBauen(); wandMalen(); bild.gemalt = false;
-  }
-
-  const X = (x, y) => x + (y - H / 2) * k;
-  function weiter(dt) {
-    kZiel = P.unten && P.bewegt ? Math.max(-.42, Math.min(.42, P.vx * .5)) : 0;
-    k += (kZiel - k) * Math.min(1, dt * (P.unten ? 3.2 : 1.1));
-    for (const t of teile) {
-      t.y += t.v * dt; t.x += (t.drift + k * 26 * t.tiefe) * dt; t.r += t.vr * dt;
-      t.wechsel -= dt;
-      if (t.wechsel <= 0) {
-        t.ch[1 + (Math.random() * (t.len - 1) | 0)] = zeichen(t.hex);
-        if (Math.random() < .35) t.ch[0] = zeichen(t.hex);
-        t.wechsel = rnd(.35, 1.5);
-      }
-      if (t.y - t.gr - t.len * t.lh > H + 20 || t.x < -120 || t.x > W + 120) neuesTeil(t, false);
-    }
-  }
-  function schweifMalen(t) {
-    const vx = t.drift + k * 26 * t.tiefe, vy = t.v, l = Math.hypot(vx, vy) || 1, ux = vx / l, uy = vy / l;
-    c.font = t.fs + "px " + SCHRIFT;
-    const a0 = .18 + .24 * t.tiefe;
-    for (let i = 0; i < t.len; i++) {
-      const d = t.gr + t.lh * (i + .7);
-      const y = t.y - uy * d; if (y < -20 || y > H + 20) continue;
-      const x = X(t.x - ux * d, y); if (x < -30 || x > W + 30) continue;
-      const f = 1 - i / t.len; let a = i === 0 ? a0 : a0 * .78 * Math.pow(f, 1.6);
-      const ds = Math.abs(y - strahlY);
-      if (ds < 30) { a = Math.max(a, .5 * (1 - ds / 30)); if (Math.random() < .12) t.ch[i] = zeichen(t.hex); }
-      if (a < .012) continue;
-      c.fillStyle = i < 2 ? "rgba(159,230,255," + a.toFixed(3) + ")" : "rgba(60,196,245," + a.toFixed(3) + ")";
-      c.fillText(t.ch[i], x, y);
-    }
-  }
-
-  function malen() {
-    c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    c.globalCompositeOperation = "source-over";
-    c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
-    c.textAlign = "center"; c.textBaseline = "middle";
-    strahlY = ((now / 9000) % 1) * (H + 120) - 60;
-    for (const t of teile) schweifMalen(t);
-    if (!RM.matches) {
-      const g = c.createLinearGradient(0, strahlY - 26, 0, strahlY + 26);
-      g.addColorStop(0, "rgba(60,196,245,0)"); g.addColorStop(.5, "rgba(60,196,245,.07)"); g.addColorStop(1, "rgba(60,196,245,0)");
-      c.fillStyle = g; c.fillRect(0, strahlY - 26, W, 52);
-      c.fillStyle = "rgba(159,230,255,.16)"; c.fillRect(0, strahlY, W, 1);
-    }
-    c.globalCompositeOperation = "lighter";
-    for (const t of teile) {
-      const glut = .5 + .5 * Math.sin(now * .0009 + t.ph * 3);
-      const a = (.16 + .2 * t.tiefe) * (.75 + .35 * glut);
-      const y = t.y;
-      c.save(); c.translate(X(t.x, y), y); c.rotate(t.r);
-      const s = t.s, h = s * .42;
-      if (t.hell) {
-        c.fillStyle = "rgba(159,230,255," + (.05 + .07 * glut) + ")";
-        const g = s * (t.art === 2 ? 4.4 : 1.6); c.fillRect(-g, -g, g * 2, g * 2);
-      }
-      c.fillStyle = t.hell ? "rgba(159,230,255," + Math.min(.75, a + .2) + ")" : "rgba(60,196,245," + a + ")";
-      for (const p of t.m) c.fillRect(p[0] * s - h, p[1] * s - h, s * .84, s * .84);
-      c.restore();
-    }
-    c.globalCompositeOperation = "source-over";
-    const v = c.createLinearGradient(0, 0, 0, H);
-    v.addColorStop(0, "rgba(0,0,0,.78)"); v.addColorStop(.2, "rgba(0,0,0,.42)"); v.addColorStop(.55, "rgba(0,0,0,.36)");
-    v.addColorStop(.86, "rgba(0,0,0,.6)"); v.addColorStop(1, "rgba(0,0,0,.86)");
-    c.fillStyle = v; c.fillRect(0, 0, W, H);
+    wandBauen(); wandMalen(); bild.gemalt = false;
   }
 
   function sichtbar(sel) { const e = document.querySelector(sel); return !!e && !e.classList.contains("weg"); }
@@ -214,7 +92,7 @@
   { let war = RM.matches; new MutationObserver(() => { if (RM.matches !== war) { war = RM.matches; wandMalen(); wecken(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] }); }
   if (window.MutationObserver) new MutationObserver(() => wecken()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   document.addEventListener("click", wecken, true);
-  window.ok2Hintergrund = { wecken, neigen(r) { k = Math.max(-.42, Math.min(.42, r)); wecken(); } };
+  window.ok2Hintergrund = { wecken, neigen() { wecken(); } };
   groesse(); wecken();
 })();
 
@@ -322,7 +200,6 @@
     if (basisPb === null) basisPb = parseFloat(getComputedStyle(h).paddingBottom) || 18;
     const hr = h.getBoundingClientRect(), pr = h.parentElement.getBoundingClientRect();
     const pbJetzt = parseFloat(getComputedStyle(h).paddingBottom) || 0;
-    const inhaltUnten = hr.bottom - pbJetzt;
     const LUECKE = 8;
     const linieY = r.bottom + LUECKE;
     const mr = Math.max(0, Math.round(pr.right - r.left + LUECKE));

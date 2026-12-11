@@ -2,7 +2,6 @@
   "use strict";
   const P = { konto: "OFFK3Y-BTC-KONTO1:", psbt: "OFFK3Y-BTC-PSBT1:", tx: "OFFK3Y-BTC-TX1:" };
   const TEIL_MAX = 1400, FILM_TAKT = 1200, LUECKE = 20, GLEICHZEITIG = 5;
-  const ONION = "http://mempoolhqx4isw62xs7abwphsq7ldayuidyx2v2oethdhhj6mlo2r6ad.onion";
   const KLAR = "https://mempool.space";
   const SPEICHER = "btc_konto";
   const APP_ALT = "Für Bitcoin braucht die OFFK3Y-App ein Update (eingebautes Tor für mempool). Sobald das App-Update da ist, geht es hier weiter.";
