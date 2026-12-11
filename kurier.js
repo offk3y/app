@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.85.26.K";
+const FASSUNG = "V 1.86.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -385,7 +385,21 @@ function speicherHaengt() {
   d.textContent = "Der sichere Speicher deines Handys antwortet gerade nicht. Bitte OFFK3Y ganz schließen (aus der App-Übersicht wischen) und neu öffnen. Deine Kontakte und Chats bleiben erhalten.";
   document.body.appendChild(d);
 }
-function protokollKurz(text) { try { console.info("[Kurier] " + text); } catch (x) {   } }
+function protokollKurz(text) { try { console.info("[Kurier] " + text); } catch (x) {   } kProt(text); }
+const KPROT_MAX = 60;
+function kProt(text) {
+  try {
+    const l = JSON.parse(localStorage.getItem("ok_kprot") || "[]"), d = new Date(), z = (n) => (n < 10 ? "0" : "") + n;
+    const t = String(text).replace(/\s+/g, " ").slice(0, 160), letzte = l.length ? l[l.length - 1] : "";
+    const m = /^(.{16})(.*?)(?: ×(\d+))?$/.exec(letzte);
+    if (m && m[2] === t) l[l.length - 1] = m[1] + t + " ×" + ((+m[3] || 1) + 1);
+    else l.push(z(d.getDate()) + "." + z(d.getMonth() + 1) + ". " + z(d.getHours()) + ":" + z(d.getMinutes()) + " " + t);
+    while (l.length > KPROT_MAX) l.shift();
+    localStorage.setItem("ok_kprot", JSON.stringify(l));
+  } catch (x) {   }
+}
+window.addEventListener("error", (e) => kProt("FEHLER " + (e.message || "?") + " (" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || "?") + ")"));
+window.addEventListener("unhandledrejection", (e) => { const r = e.reason; kProt("FEHLER (async) " + String((r && r.message) || r || "?").slice(0, 120)); });
 function meinCodeText() {
   return PRAEFIX_ADRESSE + meineAdresse + "." + encodeURIComponent(meinName || "") + "." + meinOeffentlich;
 }
@@ -5593,7 +5607,63 @@ $("#m-info").onclick = () => {
   const jetzt = Date.now();
   technikTipps = jetzt - technikZeit < 700 ? technikTipps + 1 : 1;
   technikZeit = jetzt;
-  if (technikTipps >= 7) { technikTipps = 0; $("#m-technik").classList.toggle("weg"); }
+  if (technikTipps >= 7) { technikTipps = 0; $("#m-technik").classList.toggle("weg"); if (!$("#m-technik").classList.contains("weg")) diagFuellen(); }
+};
+$("#m-echt-knopf").onclick = () => { const e = $("#m-echt"), auf = e.classList.toggle("weg") === false; $("#m-echt-knopf").setAttribute("aria-expanded", auf ? "true" : "false"); };
+function diagGeraet() {
+  const u = navigator.userAgent || "";
+  const a = /Android ([\d.]+);\s*([^;)]+)/.exec(u), i = /(iPhone|iPad)[^)]*OS ([\d_]+)/.exec(u);
+  const os = a ? "Android " + a[1] + " · " + a[2].replace(/ Build.*$/, "").trim() : i ? i[1] + " iOS " + i[2].replace(/_/g, ".") : /Windows/.test(u) ? "Windows" : /Mac OS/.test(u) ? "Mac" : /Linux/.test(u) ? "Linux" : "?";
+  const br = /SamsungBrowser\/([\d]+)/.exec(u) ? "Samsung " + /SamsungBrowser\/([\d]+)/.exec(u)[1] : /Firefox\/([\d]+)/.exec(u) ? "Firefox " + /Firefox\/([\d]+)/.exec(u)[1]
+    : /CriOS\/([\d]+)/.exec(u) ? "Chrome " + /CriOS\/([\d]+)/.exec(u)[1] : /Chrome\/([\d]+)/.exec(u) ? "Chrome " + /Chrome\/([\d]+)/.exec(u)[1] : /Version\/([\d.]+).*Safari/.exec(u) ? "Safari " + /Version\/([\d.]+).*Safari/.exec(u)[1] : "?";
+  return os + " · " + br;
+}
+async function diagWerte() {
+  const z = [], dazu = (k, v) => z.push([k, String(v)]);
+  const zwei = (n) => (n < 10 ? "0" : "") + n;
+  let lauf = 0; try { lauf = (await aktivMerker()) || laufendeVersion || (await standAusSw()) || 0; } catch (x) { lauf = 0; }
+  dazu("Version", FASSUNG + (lauf ? " · v" + lauf : ""));
+  let app = "Browser";
+  try { if (window.NotizenApp) app = "Android-App" + (typeof window.NotizenApp.fassung === "function" ? " A" + window.NotizenApp.fassung() : ""); else if ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone) app = "Startbildschirm"; } catch (x) {   }
+  dazu("App", app);
+  dazu("Weg", torEcht() ? (window.NotizenApp ? "Tor (App)" : "Tor (.onion)") : meinTor === true ? "Tor laut Server" : meinTor === false ? "ohne Tor" : "?");
+  try { dazu("Server", new URL(serverBasis() || location.href).host); } catch (x) { dazu("Server", "?"); }
+  dazu("Internet", navigator.onLine === false ? "offline" : "online");
+  dazu("Service-Worker", navigator.serviceWorker && navigator.serviceWorker.controller ? "aktiv" : "keiner");
+  dazu("OFFK3Y-Gerät", istOfflineKurier() ? "verbunden" : "nicht verbunden");
+  dazu("Goldbrief", briefMein() ? "ja" : "nein");
+  dazu("Kontakte", kontakte.length);
+  dazu("Gruppen", gruppen.length);
+  dazu("Chats", new Set(nachrichten.map((e) => e.wer)).size);
+  dazu("Nachrichten", nachrichten.length);
+  dazu("Chats speichern", chatsSpeichern ? "an" : "aus");
+  let mit = "?"; try { mit = window.NotizenApp ? (appMitteilungen() ? (window.NotizenApp.mitteilungenAn() ? "an" : "aus") : "App") : !("Notification" in window) ? "nicht möglich" : Notification.permission === "granted" ? (lies("push_aus", false) ? "aus" : "an") : Notification.permission === "denied" ? "abgelehnt" : "nicht gefragt"; } catch (x) { mit = "?"; }
+  dazu("Mitteilungen", mit);
+  try { const s = await navigator.storage.estimate(), fest = navigator.storage.persisted ? await navigator.storage.persisted() : false; dazu("Speicherplatz", (s.usage / 1048576).toFixed(1) + " MB von " + Math.round(s.quota / 1048576) + " MB" + (fest ? " · dauerhaft" : "")); } catch (x) { dazu("Speicherplatz", "?"); }
+  dazu("Gerät", diagGeraet());
+  dazu("Bildschirm", (screen.width || 0) + "×" + (screen.height || 0) + " · " + (window.devicePixelRatio || 1) + "x");
+  dazu("Sprache", (document.documentElement.lang || "?") + " · " + (navigator.language || "?"));
+  try { dazu("Zeitzone", Intl.DateTimeFormat().resolvedOptions().timeZone || "?"); } catch (x) { dazu("Zeitzone", "?"); }
+  { const d = new Date(); dazu("Uhr", zwei(d.getDate()) + "." + zwei(d.getMonth() + 1) + "." + d.getFullYear() + " " + zwei(d.getHours()) + ":" + zwei(d.getMinutes())); }
+  return z;
+}
+function diagProt() { try { return JSON.parse(localStorage.getItem("ok_kprot") || "[]"); } catch (x) { return []; } }
+async function diagFuellen() {
+  const box = $("#m-diag-zeilen"); box.textContent = "";
+  for (const [k, v] of await diagWerte()) {
+    const p = document.createElement("p"); p.className = "zeile";
+    const s = document.createElement("span"); s.textContent = k; const b = document.createElement("b"); b.textContent = v;
+    p.append(s, b); box.appendChild(p);
+  }
+  const l = diagProt(); $("#m-diag-prot").textContent = l.length ? l.slice().reverse().join("\n") : "(leer)";
+}
+$("#m-diag-leeren").onclick = () => { try { localStorage.removeItem("ok_kprot"); } catch (x) {   } diagFuellen(); };
+$("#m-diag-senden").onclick = async () => {
+  const z = await diagWerte();
+  let t = "Technik-Bericht\n" + z.map(([k, v]) => k + ": " + v).join("\n") + "\nProtokoll:\n";
+  const l = diagProt().slice().reverse(); for (const zeile of l) { if (t.length + zeile.length + 1 > 2900) break; t += zeile + "\n"; }
+  const feld = $("#frage-problem"); feld.value = t.trimEnd();
+  $("#m-problem-knopf").click();
 };
 $("#b-pruefen").onclick = async () => {
   const p = $("#pruef-ergebnis"), b = $("#b-pruefen"), zeilen = [];
@@ -9089,6 +9159,10 @@ function torKopf() {
   window.fetch = function (eingabe, opt) {
     const url = typeof eingabe === "string" ? eingabe : (eingabe && eingabe.url) || "";
     const p = roh(eingabe, opt);
+    if (/\/api\//.test(url)) {
+      const weg = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
+      p.then((r) => { if (r && !r.ok) kProt("API " + weg + " → " + r.status); }, () => kProt("API " + weg + " → Netzfehler"));
+    }
     const jetzt = Date.now();
     const nebenbei = /\/api\/tag\/update/.test(url) && !/daten=1/.test(url);
     if (nebenbei || !/\/api\//.test(url) || /\/api\/(abholen|weg|hallo|push|tag\/(stand|hinweise|empfaenger|geraet_pruefen|nachtrag|werkstatt)|anklopf|postfach\/|klingel\/|tag\/(kausweise|kausweis\/anmelden|ausweis))/.test(url) || (jetzt - tipp > 2500 && !an && jetzt - zuletzt > 5000)) return p;
@@ -9114,17 +9188,17 @@ function wegZeigen(n) {
     if (w) w.dataset.tor = (tor ? "1" : "0") + (geraet ? "g" : brief ? "b" : "");
     z.textContent = (tor ? "Mit Tor" : "Ohne Tor") + (gold ? " + " + was : "");
     if (t) t.textContent = tor
-      ? (geraet ? "Der stärkste Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server."
-        : brief ? "Starker Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server. Noch stärker mit einem OFFK3Y-Gerät: dort bleiben die Schlüssel offline."
-              : "Verschlüsselt und nicht zuordenbar – der Server sieht keine IP. Noch stärker mit Goldbrief oder OFFK3Y-Gerät.")
-      : (gold ? "Zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – aber der Server sieht deine IP-Adresse. " + (geraet ? "Mit Tor wird dein Wappen ganz gold." : "Mit Tor wird dein Wappen blau.")
-              : "Verschlüsselt – aber der Server sieht deine IP-Adresse. Mehr Schutz: die OFFK3Y-App (Android) oder Orbot, dazu ein Goldbrief.");
+      ? (geraet ? "Doppelt verschlüsselt mit Wappen-Kontakten · keine IP beim Server · Schlüssel offline"
+        : brief ? "Doppelt verschlüsselt mit Wappen-Kontakten · keine IP beim Server · noch stärker: OFFK3Y-Gerät"
+              : "Verschlüsselt · keine IP beim Server · stärker: Goldbrief oder OFFK3Y-Gerät")
+      : (gold ? "Doppelt verschlüsselt mit Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen " + (geraet ? "gold" : "blau")
+              : "Verschlüsselt · Server sieht deine IP · stärker: OFFK3Y-App mit Tor + Goldbrief");
   };
   const fertig = () => {
     zeige(meinTor === true);
     if (torEcht() || meinTor !== true || !t) return;
     const z2 = document.createElement("span"); z2.className = "m-stufe-server";
-    z2.textContent = " Laut Server über Tor (Orbot) – im Browser vom Handy selbst nicht nachprüfbar. Ganz sicher: die OFFK3Y-App oder die .onion-Adresse.";
+    z2.textContent = " · Tor laut Server (im Browser nicht prüfbar)";
     t.appendChild(z2);
   };
   fertig();

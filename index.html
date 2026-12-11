@@ -285,7 +285,8 @@
       <p class="zeile" id="m-info"><span>OFFK3Y</span><b id="m-version-kurz"></b></p>
       <p class="zeile m-stufe"><span>Dein Schutz</span><b><i class="m-stufe-w" id="m-stufe-w" aria-hidden="true"></i><em id="m-weg"></em></b></p>   
       <p class="m-stufe-text" id="m-stufe-text"></p>
-      <p class="hinweis m-echt" id="m-echt"><span>Echt ist nur diese Onion-Adresse und dieses App-Zertifikat. Beides gehört zum unterschriebenen Kurier – der Server kann es nicht ändern.</span><br><code>offk3ylddw6oifisbesdaikm6er5a77moax5sgtz2ic3pueat7nrdhad.onion</code><br><code>App 044C A28E A2EB 74E6 D025 24F9 10BE A0BD</code></p>   
+      <button id="m-echt-knopf" type="button" aria-expanded="false">Echtheit prüfen</button>   
+      <p class="hinweis m-echt weg" id="m-echt"><span>Echt ist nur diese Onion-Adresse und dieses App-Zertifikat. Beides gehört zum unterschriebenen Kurier – der Server kann es nicht ändern.</span><br><code>offk3ylddw6oifisbesdaikm6er5a77moax5sgtz2ic3pueat7nrdhad.onion</code><br><code>App 044C A28E A2EB 74E6 D025 24F9 10BE A0BD</code></p>   
          
       <button id="m-regeln-knopf" type="button">OFFK3Y-Regeln</button>   
       <button id="m-problem-knopf" type="button">Problem melden</button>   
@@ -294,6 +295,16 @@
     <button id="m-verloren" class="weg rot" type="button"><span class="verloren-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7.6" y="3.4" width="8.8" height="17.2" rx="2.2"/><path d="M10.8 17.6h2.4"/><path class="x" d="M3.2 3.2l17.6 17.6M20.8 3.2L3.2 20.8"/></svg></span>OFFK3Y-Gerät verloren melden</button>
 
     <div id="m-technik" class="weg">
+    
+    <h2>Diagnose</h2>
+    <div class="karte" id="m-diag">
+      <div id="m-diag-zeilen"></div>
+      <button id="m-diag-senden" type="button">Technik an OFFK3Y senden</button>
+      <p class="hinweis">Geht verschlüsselt an das OFFK3Y-Team – ohne Nachrichten, Namen oder Schlüssel. Du siehst vorher, was gesendet wird.</p>
+      <h3 class="m-diag-t">Protokoll</h3>
+      <pre id="m-diag-prot" class="pruef"></pre>
+      <button id="m-diag-leeren" type="button">Protokoll leeren</button>
+    </div>
     <h2>Verbindung</h2>
     <div class="karte">
       <p class="hinweis">Normalfall: <b>leer lassen</b>. Hier geh&ouml;rt KEINE Adresse hinein &ndash; die kommt unter Kontakte.</p>
@@ -362,7 +373,7 @@
       <h3 id="frage-titel"></h3>
       <p id="frage-text"></p>
       <input id="frage-feld" class="weg" type="text" maxlength="48" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">   
-      <textarea id="frage-problem" class="weg" autocomplete="off" maxlength="1000" rows="5" placeholder="Beschreibe dein Problem. Wie ist es zu dem Problem gekommen?"></textarea>   
+      <textarea id="frage-problem" class="weg" autocomplete="off" maxlength="3000" rows="5" placeholder="Beschreibe dein Problem. Wie ist es zu dem Problem gekommen?"></textarea>   
       <div id="frage-bild" class="weg"><button id="frage-bild-knopf" type="button">+ Screenshot</button><span id="frage-bild-vorschau"></span><input id="frage-bild-datei" type="file" accept="image/*" hidden></div>   
       <div class="frage-knoepfe">
         <button id="frage-nein" type="button">Abbrechen</button>
