@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.91.26.K";
+const FASSUNG = "V 1.92.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -1064,6 +1064,7 @@ async function paketOeffnen(text, extra) {
       return { k, art: d.a === "g" ? "geheim" : "text", verdeckt: d.a === "v", inhalt: String(d.x || ""), kennung, zeit, g: d.a === "g" ? null : g, mid, sd };
     } catch (x) {   }
   }
+  if (qTag !== null && !extra) protokollKurz("Brief mit Quanten-Schutz – kein passender Kontakt-Schlüssel");
   return null;
 }
 
@@ -1624,6 +1625,13 @@ function codeGefunden(text) {
   if (scanHerkunft === "btc" && window.btcBereich && window.btcBereich.andererCode(text)) return;
   if (text.startsWith("OFFK3Y-PGP1:")) { pgpLaden().then((p) => p.gescannt(text)).catch(() => scanText("PGP ließ sich nicht laden – Verbindung prüfen", "fehler")); return; }
   if (scanHerkunft === "pgp") { scanText("Das ist kein PGP-Film vom OFFK3Y-Gerät", "fehler"); return; }
+  if (text.startsWith("OFFK3Y-Technik")) {
+    try { kameraStop(); } catch (x) {   }
+    zeigeBereich("chats");
+    $("#frage-problem").value = text.length > 2990 ? text.slice(0, 1200) + "\n…\n" + text.slice(-1785) : text;
+    $("#m-problem-knopf").click();
+    return;
+  }
   if (nurKontakt && !text.startsWith(PRAEFIX_BEIDE) && !text.startsWith(PRAEFIX_ADRESSE) && !text.startsWith(PRAEFIX_EINLADUNG) && !text.startsWith("QRTB.")) {
     scanText("Das ist kein Kontakt-Code", "fehler");
     return;
@@ -6512,6 +6520,7 @@ async function mitnehmenEinlesen(text) {
   let nk = 0, nn = 0, ng = 0, no = 0;
   for (const k of d.kontakte) {
     if (!k || !/^[0-9a-f]{32}$/.test(k.adresse || "") || k.adresse === meineAdresse || kontakte.some((c) => c.adresse === k.adresse)) continue;
+    delete k.pq;
     kontakte.push(k); nk++;
   }
   kontakte.sort(nachNamen);
@@ -6529,7 +6538,7 @@ async function mitnehmenEinlesen(text) {
   if (d.ich && typeof d.ich === "object" && !lies("profilbild_ich", null)) schreib("profilbild_ich", d.ich);
   for (const k of kontakte) { delete k.pbv; delete k.pbn; }
   schreib("kontakte", kontakte); schreib("gruppen", gruppen); schreib("oeffentlich", oeffentlich); speichern();
-  schreib("mitnehmen_benutzt", benutzt.concat([r]).slice(-10));
+  schreib("mitnehmen_benutzt", benutzt.concat([r]).slice(-10)); schreib("pq_mit_weg", 1);
   await hinweisFenster("Übernommen ✓", nk + " Kontakte, " + nn + " Nachrichten, " + ng + " Gruppen und " + no + " Beiträge sind jetzt hier. OFFK3Y lädt einmal neu. Das Bildschirmfoto mit dem Code jetzt löschen.", "ok");
   location.reload();
 }
@@ -9392,6 +9401,14 @@ function umzugKnoepfe() {
     mitnehmenEinlesen(t);
   }; }
 setTimeout(umzugKnoepfe, 0);
+{ const pqMitWeg = () => {
+    if (!startFertig || !meineAdresse) { setTimeout(pqMitWeg, 1500); return; }
+    if (lies("pq_mit_weg", 0) || !lies("mitnehmen_benutzt", []).length) return;
+    for (const k of kontakte) delete k.pq;
+    schreib("kontakte", kontakte); schreib("pq_mit_weg", 1); speichern();
+    protokollKurz("Quanten-Schutz nach dem Umzug neu gestartet");
+  };
+  setTimeout(pqMitWeg, 2000); }
 
 (function () {
   "use strict";
