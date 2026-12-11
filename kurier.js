@@ -23,14 +23,14 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.83.26.K";
+const FASSUNG = "V 1.84.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
 const CHAT_KAUF = "~kauf", CHAT_SUPPORT = "~support", CHAT_PROBLEM = "~problem";
 function adminChat(adr) { return adr === CHAT_SERVER || adr === CHAT_KAUF || adr === CHAT_SUPPORT || adr === CHAT_PROBLEM; }
-const ADMIN_CODEC_FEST = "BIRofcZ-wqRvm7smFML2mKI4AmmRSw5xDYFZpGR4Tvu9NleJfGUwNFbi64nnp6tli75D416hYo4HWGx8s7NCZj4";
-const ADMIN_CODEC_SIG_FEST = "BHQzvd0TANl2Bd3IDgkWcJuWlB0kWZ6kJlijTJJbXDlAdd_g5mmjS0_PRiZhc8X2ZFSe9p26-w54xG6pB536EEQ";
+const ADMIN_CODEC_FEST = "BB6ACa1X85Enz5cJlbVPFbs92DBvGEB4_fDlVerS5nC4KpOzg8UM6eHyUCxe9p67ezfXAsFRBrtwBHU5ok9IrZM";
+const ADMIN_CODEC_SIG_FEST = "BNzYAkccwrimI4RBP-EvG4Q3RXn-9xQTvftfJYnt6A72Uc21krPYyIgxeGzYwhdC-1w_Ry5lI03LoBCLY8WRN-4";
 async function ecdsaOk(pubB64u, sigB64u, text) {
   try {
     const k = await crypto.subtle.importKey("raw", vonB64u(pubB64u), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
