@@ -13,45 +13,6 @@
   const leucht = [schildE, ecke, gross].map((el) => { const l = document.createElement("i"); l.className = "ks2-leucht"; l.setAttribute("aria-hidden", "true"); el.appendChild(l); return l; });
   haupt.insertBefore(k, haupt.querySelector("#t-chats") || haupt.firstChild);
 
-  const cv = document.createElement("canvas"); cv.className = "ks2-salat"; cv.setAttribute("aria-hidden", "true");
-  k.insertBefore(cv, ecke);
-  let hell = null;
-  function hellLaden(url) {
-    hell = null; const i = new Image();
-    i.onload = () => { try { const c = document.createElement("canvas"); c.width = 780; c.height = 300; const x = c.getContext("2d"); x.drawImage(i, 0, 0, 780, 300); hell = x.getImageData(0, 0, 780, 300).data; } catch (e) { hell = null; } };
-    i.src = url;
-  }
-  const HEX = "0123456789ABCDEF", CW = 11, CHH = 14, SCHRIFT = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-  let g = null, w = 0, h = 0, oben0 = 0, cols = 0, rows = 0, z = [], st = [];
-  const staerke = () => (Math.random() < .2 ? 0 : .3 + Math.random() * 1.5);
-  function salatGroesse() {
-    const r = k.getBoundingClientRect(); if (!r.width || !r.height) return false;
-    const dpr = Math.min(2, window.devicePixelRatio || 1); w = r.width; h = r.height;
-    oben0 = Math.max(0, Math.round(r.top + (window.scrollY || 0)));
-    cv.style.top = -oben0 + "px"; cv.style.height = (h + oben0) + "px";
-    cv.width = Math.round(w * dpr); cv.height = Math.round((h + oben0) * dpr); g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cols = Math.ceil(w / CW) + 2; rows = Math.ceil((h + oben0) / CHH) + 2;
-    z = Array.from({ length: cols * rows }, () => HEX[Math.random() * 16 | 0]); st = z.map(staerke); return true;
-  }
-  function salatMalen() {
-    const r = k.getBoundingClientRect(), top = r.top - oben0, ox = -(((r.left % CW) + CW) % CW), oy = -(((top % CHH) + CHH) % CHH);
-    g.clearRect(0, 0, w, h + oben0);
-    if (oben0) { g.fillStyle = "#000"; g.fillRect(0, 0, w, oben0); }
-    g.font = "10px " + SCHRIFT; g.textAlign = "left"; g.textBaseline = "top";
-    const s = Math.max(w / 780, h / 300), dy = (h - 300 * s) / 2;
-    for (let y = 0; y < rows; y++) {
-      const py = oy + y * CHH, mitteY = py + 7 - oben0, aus = Math.max(0, Math.min(1, (h - mitteY) / (h * .38)));
-      if (aus <= 0) continue;
-      for (let x = 0; x < cols; x++) {
-        const px = ox + x * CW + 5;
-        let l = .05;
-        if (hell && mitteY >= 0) { const ix = Math.min(779, Math.max(0, Math.round(px / s))), iy = Math.min(299, Math.max(0, Math.round((mitteY - dy) / s))), i = (iy * 780 + ix) * 4; l = (hell[i] * .3 + hell[i + 1] * .59 + hell[i + 2] * .11) / 255; }
-        const a = Math.min(.3, (1 - l) * .12 * st[y * cols + x] * aus * (l > .45 ? 0 : 1));
-        if (a < .02) continue;
-        g.fillStyle = "rgba(60,196,245," + a.toFixed(3) + ")"; g.fillText(z[y * cols + x], ox + x * CW, py);
-      }
-    }
-  }
   function randAusrichten() {
     const p = k.parentElement && k.parentElement.getBoundingClientRect(); if (!p || !p.width) return;
     const breit = document.documentElement.clientWidth || window.innerWidth;
@@ -71,9 +32,6 @@
   setInterval(() => {
     if (k.classList.contains("weg") || document.hidden || !k.offsetParent) return;
     randAusrichten(); grossMaske();
-    if (!g || Math.abs(k.getBoundingClientRect().width - w) > 1) { if (!salatGroesse()) return; }
-    if (!document.documentElement.classList.contains("ruhig")) { const n = Math.max(1, Math.round(z.length * .025)); for (let i = 0; i < n; i++) { const j = Math.random() * z.length | 0; z[j] = HEX[Math.random() * 16 | 0]; st[j] = staerke(); } }
-    salatMalen();
   }, 160);
 
   let seite = "";
@@ -83,7 +41,7 @@
     if (name === seite) return;
     seite = name;
     k.setAttribute("aria-label", TITEL[name]);
-    try { if (window.kopfSchildBild) { const u = window.kopfSchildBild(TITEL[name]); const uN = TITEL[name] === "Kontakte" ? window.kopfSchildBild(TITEL[name], true) : u; schildE.style.backgroundImage = "url(" + uN + ")"; hellLaden(uN);     lagenSetzen(u, TITEL[name]); } } catch (x) {   }
+    try { if (window.kopfSchildBild) { const u = window.kopfSchildBild(TITEL[name]); const uN = TITEL[name] === "Kontakte" ? window.kopfSchildBild(TITEL[name], true) : u; schildE.style.backgroundImage = "url(" + uN + ")";     lagenSetzen(u, TITEL[name]); } } catch (x) {   }
   }
   zeigeBereich = ((alt) => function (name) { const w = alt.apply(this, arguments); try { titelSetzen(name); } catch (x) {   } return w; })(zeigeBereich);
   try { titelSetzen(typeof bereich !== "undefined" ? bereich : "chats"); } catch (x) { titelSetzen("chats"); }

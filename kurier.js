@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.92.26.K";
+const FASSUNG = "V 1.93.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -9357,9 +9357,10 @@ async function textInZwischenablage(t, frage) {
 }
 function umzugKnoepfe() {
   const alt = !window.NotizenApp && !imCodeHaus() && /(^|\.)offk3y\.de$/i.test(location.hostname);
-  const neu = (imCodeHaus() || !!window.NotizenApp) && !lies("umzug_fertig", false) && !kontakte.length;
+  const neuOrt = imCodeHaus() || !!window.NotizenApp;
+  const neu = neuOrt && !lies("umzug_fertig", false) && !kontakte.length;
   const ab = document.getElementById("m-umzug-alt"); if (ab) ab.textContent = androidHier() ? "In die OFFK3Y-App umziehen" : "Ins Code-Haus umziehen";
-  for (const [id, an] of [["m-umzug-alt", alt], ["m-umzug-adresse", neu], ["m-umzug-einfuegen", neu]]) { const b = document.getElementById(id); if (b) b.classList.toggle("weg", !an); }
+  for (const [id, an] of [["m-umzug-alt", alt], ["m-umzug-adresse", neuOrt], ["m-umzug-einfuegen", neu]]) { const b = document.getElementById(id); if (b) b.classList.toggle("weg", !an); }
   const h = document.getElementById("m-umzug-hinweis"); if (h) h.classList.toggle("weg", !(alt || neu));
   if (h) h.textContent = alt ? (androidHier() ? "Zieh in die OFFK3Y-App um: Sie lädt nur vom Medion unterschriebenen Code und läuft über Tor. Kontakte, Chats und Gruppen kommen mit."
       : "Zieh in den geprüften Kurier um: Sein Programm ist vom Medion unterschrieben und kommt nicht vom Server. Kontakte, Chats und Gruppen kommen mit.")
@@ -9386,7 +9387,10 @@ function umzugKnoepfe() {
         try { code = await mitnehmenAusgeben(); } catch (x) { hinweisFenster("Kontakte und Chats ließen sich nicht packen", "Fehler: " + ((x && x.message) || "unbekannt") + ". Bitte nochmal „Ins Code-Haus umziehen“.", "fehler"); return; }
         schreib("umzug_gesendet", { neu: m[1], t: Date.now() });
         hinweisFenster("Kontakte informiert ✓", ok + " von " + mit.length + " Kontakten wissen jetzt deine neue Adresse.\nJetzt Kontakte und Chats kopieren und im NEUEN Kurier unter Menü → „Kontakte und Chats einfügen“ einfügen. Der Code gilt 2 Stunden.",
-          "ok", "Kontakte und Chats kopieren", () => { textInZwischenablage(code, "Diesen Code kopieren:"); });
+          "ok", "Kontakte und Chats kopieren", async () => {
+            await textInZwischenablage(code, "Diesen Code kopieren:");
+            if (istOfflineKurier()) hinweisFenster("OFFK3Y-Gerät neu verbinden", "Nach dem Einfügen im OFFK3Y-Gerät: Menü → Ich → „OFFK3Y-Kurier neu verbinden“ und den NEUEN Kurier verbinden. Erst dann erkennt er dein Gerät – und deine Kontakte bekommen den Umzug mit Geräte-Unterschrift.", "info");
+          });
       });
   }; }
 { const b = document.getElementById("m-umzug-adresse"); if (b) b.onclick = async () => {
