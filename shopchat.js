@@ -90,7 +90,7 @@
             if (v && v.ok) {
               schreib("shop_vorschlag_t", Date.now());
               if (!lies("shop_pruefzahl_gezeigt", false)) {
-                zeigen("Shop-Postfach angelegt", "Prüfzahl: " + (await pruefzahl()) + "\nSag Claude diese Prüfzahl. Sobald das Postfach fest eingebaut ist, kommen Bestell-Anfragen und Support von der Homepage hier im Chat an.");
+                zeigen("Shop-Postfach angelegt", "Prüfzahl: " + (await pruefzahl()) + "\nNotiere diese Prüfzahl. Sobald das Postfach fest eingebaut ist, kommen Bestell-Anfragen und Support von der Homepage hier im Chat an.");
                 schreib("shop_pruefzahl_gezeigt", true); speichern(); chatListeZeigen(); if (offenerChat === CHAT_SERVER) blasenZeigen();
               }
             }
@@ -155,7 +155,7 @@
     if (!v || !v.ok) { melde((v && v.fehler) || "Server nicht erreichbar – bitte nochmal scannen.", "fehler"); return; }
     const h = new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode("OKSHK|" + pub)));
     const x = [...h.subarray(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-    zeigen0("Schlüssel deines OFFK3Y-Geräts angekommen", "Prüfzahl: " + x.slice(0, 4) + "-" + x.slice(4) + "\nSie muss mit der Prüfzahl auf deinem OFFK3Y-Gerät übereinstimmen. Sag sie Claude – danach werden alle Anfragen von der Homepage nur noch für dein Gerät verschlossen.");
+    zeigen0("Schlüssel deines OFFK3Y-Geräts angekommen", "Prüfzahl: " + x.slice(0, 4) + "-" + x.slice(4) + "\nSie muss mit der Prüfzahl auf deinem OFFK3Y-Gerät übereinstimmen. Sobald sie fest eingebaut ist, werden alle Anfragen von der Homepage nur noch für dein Gerät verschlossen.");
     speichern(); chatListeZeigen(); if (offenerChat === CHAT_SERVER) blasenZeigen();
     melde("Schlüssel angekommen – Prüfzahl steht im SERVER-Chat.", "ok");
   }
@@ -169,7 +169,7 @@
       if (!v || !v.ok) { melde((v && v.fehler) || "Server nicht erreichbar – bitte nochmal scannen."); return; }
       const h = new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode("OKSHS|" + pub)));
       const x = [...h.subarray(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-      merken({ wer: CHAT_SERVER, r: "ein", art: "hinweis", text: "Sperr-Schlüssel deines OFFK3Y-Geräts angekommen", tx: "Prüfzahl: " + x.slice(0, 4) + "-" + x.slice(4) + "\nSag sie Claude – danach kannst du Geräte vom OFFK3Y-Gerät aus sperren.", s: "ok", t: Date.now(), neu: true });
+      merken({ wer: CHAT_SERVER, r: "ein", art: "hinweis", text: "Sperr-Schlüssel deines OFFK3Y-Geräts angekommen", tx: "Prüfzahl: " + x.slice(0, 4) + "-" + x.slice(4) + "\nSobald sie fest eingebaut ist, kannst du Geräte vom OFFK3Y-Gerät aus sperren.", s: "ok", t: Date.now(), neu: true });
       speichern(); chatListeZeigen(); if (adminChat(offenerChat)) blasenZeigen();
       melde("Sperr-Schlüssel angekommen – Prüfzahl steht im SERVER-Chat.");
       return;
