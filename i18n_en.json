@@ -1613,7 +1613,45 @@
   "Der stärkste Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server.": "The strongest protection: two envelopes with everyone who also has a seal or lock in their shield – and no IP at the server.",
   "Starker Schutz: zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – und keine IP beim Server. Noch stärker mit einem OFFK3Y-Gerät: dort bleiben die Schlüssel offline.": "Strong protection: two envelopes with everyone who also has a seal or lock in their shield – and no IP at the server. Even stronger with an OFFK3Y device: there the keys stay offline.",
   "Zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – aber der Server sieht deine IP-Adresse. Mit Tor wird dein Wappen ganz gold.": "Two envelopes with everyone who also has a seal or lock in their shield – but the server sees your IP address. With Tor your shield turns fully gold.",
-  "Zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – aber der Server sieht deine IP-Adresse. Mit Tor wird dein Wappen blau.": "Two envelopes with everyone who also has a seal or lock in their shield – but the server sees your IP address. With Tor your shield turns blue."
+  "Zwei Umschläge mit allen, die auch ein Siegel oder Schloss im Wappen haben – aber der Server sieht deine IP-Adresse. Mit Tor wird dein Wappen blau.": "Two envelopes with everyone who also has a seal or lock in their shield – but the server sees your IP address. With Tor your shield turns blue.",
+  "Echtheit prüfen": "Check authenticity",
+  "Diagnose": "Diagnostics",
+  "Technik an OFFK3Y senden": "Send technical data to OFFK3Y",
+  "Geht verschlüsselt an das OFFK3Y-Team – ohne Nachrichten, Namen oder Schlüssel. Du siehst vorher, was gesendet wird.": "Goes encrypted to the OFFK3Y team – without messages, names or keys. You see beforehand what is sent.",
+  "Protokoll": "Log",
+  "Protokoll leeren": "Clear log",
+  "(leer)": "(empty)",
+  "Internet": "Internet",
+  "Service-Worker": "Service worker",
+  "OFFK3Y-Gerät": "OFFK3Y device",
+  "Chats speichern": "Save chats",
+  "Speicherplatz": "Storage space",
+  "Gerät": "Device",
+  "Sprache": "Language",
+  "Zeitzone": "Time zone",
+  "Uhr": "Clock",
+  "Browser": "Browser",
+  "Startbildschirm": "Home screen",
+  "Tor (App)": "Tor (app)",
+  "Tor (.onion)": "Tor (.onion)",
+  "Tor laut Server": "Tor according to server",
+  "ohne Tor": "without Tor",
+  "online": "online",
+  "offline": "offline",
+  "aktiv": "active",
+  "keiner": "none",
+  "verbunden": "connected",
+  "ja": "yes",
+  "nicht möglich": "not possible",
+  "abgelehnt": "denied",
+  "nicht gefragt": "not asked",
+  "Doppelt verschlüsselt mit Wappen-Kontakten · keine IP beim Server · Schlüssel offline": "Double-encrypted with shield contacts · no IP at the server · keys offline",
+  "Doppelt verschlüsselt mit Wappen-Kontakten · keine IP beim Server · noch stärker: OFFK3Y-Gerät": "Double-encrypted with shield contacts · no IP at the server · even stronger: OFFK3Y device",
+  "Verschlüsselt · keine IP beim Server · stärker: Goldbrief oder OFFK3Y-Gerät": "Encrypted · no IP at the server · stronger: Gold letter or OFFK3Y device",
+  "Doppelt verschlüsselt mit Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen gold": "Double-encrypted with shield contacts · server sees your IP · with Tor: shield gold",
+  "Doppelt verschlüsselt mit Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen blau": "Double-encrypted with shield contacts · server sees your IP · with Tor: shield blue",
+  "Verschlüsselt · Server sieht deine IP · stärker: OFFK3Y-App mit Tor + Goldbrief": "Encrypted · server sees your IP · stronger: OFFK3Y app with Tor + Gold letter",
+  " · Tor laut Server (im Browser nicht prüfbar)": " · Tor according to server (not verifiable in the browser)"
  },
  "muster": [
   {
@@ -4099,6 +4137,18 @@
   {
    "de": "^Dein OFFK3Y-Ausweis ist noch nicht da\\. Bis dahin kann „(.+)“ deine Anfrage nicht annehmen\\. Lass dich solange über deinen Kontakt-Code hinzufügen – persönlich scannen oder deine Einladung schicken\\.$",
    "en": "Your OFFK3Y ID has not arrived yet. Until then “$1” cannot accept your request. Meanwhile let them add you via your contact code – scan in person or send your invitation."
+  },
+  {
+   "de": "^([\\d.]+) MB von (\\d+) MB$",
+   "en": "$1 MB of $2 MB"
+  },
+  {
+   "de": "^([\\d.]+) MB von (\\d+) MB · dauerhaft$",
+   "en": "$1 MB of $2 MB · persistent"
+  },
+  {
+   "de": "^Android-App A(\\d+)$",
+   "en": "Android app A$1"
   }
  ]
 }
