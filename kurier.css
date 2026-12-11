@@ -740,6 +740,7 @@ body.tippt .gruppe-knopf { display: none !important; }
 .bl.verdeckt { min-width: 220px; }
 .bl-tag.bl-spiel { color: var(--silber-hell); font-size: 12.5px; letter-spacing: .02em; text-transform: none; }
 
+ 
 body.chat-fest { overflow: hidden; }
 body.chat-fest #t-chat {
   position: fixed; z-index: 26; left: 0; right: 0; top: var(--vv-top, 0px); height: var(--vv-h, 100vh);
