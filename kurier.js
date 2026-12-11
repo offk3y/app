@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.87.26.K";
+const FASSUNG = "V 1.88.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -9238,83 +9238,6 @@ function stufeKlappen() {
 
 (function () {
   "use strict";
-  const APP_REGELN_STAND = 1;
-  const ROT = [
-    "Kinderpornografie – jede Darstellung sexuellen Kindesmissbrauchs verschicken, anfordern oder weiterleiten, auch gezeichnet, als Text oder per KI erzeugt",
-    "Sexualisierte Bilder, Nachrichten oder Ansprache von Minderjährigen",
-    "Kontaktsuche zu Kindern und Jugendlichen in sexueller Absicht (Cybergrooming)",
-    "Menschenhandel – Verkauf oder Vermittlung von Menschen",
-    "Zwangsprostitution, Zuhälterei, Vermittlung sexueller Dienste",
-    "Ausbeutung von Arbeitskraft, Arbeit unter Zwang, Schleusung",
-    "Nacktbilder oder Pornografie an Menschen schicken, die das nicht wollen – und in Gruppen oder im Public",
-    "Intime Bilder anderer ohne Einwilligung weitergeben – heimliche Aufnahmen, Rachepornos, Deepfakes",
-    "Erpressung mit Bildern oder Videos (Sextortion)",
-    "Organhandel"];
-  const FOLGE = "Solche Inhalte führen zur sofortigen Sperre von Kurier und OFFK3Y-Gerät und zu einer polizeilichen Anzeige. Beweise gehen an die Polizei.";
-  const TEILE = [
-    ["Verhalten in Chats und Gruppen", [
-      "Respektvoll bleiben – keine Beleidigungen, Drohungen oder Belästigung",
-      "Kein Hass, keine Hetze, keine Diskriminierung, keine verfassungsfeindlichen Zeichen",
-      "Kein Stalking – niemanden weiter anschreiben, der das nicht will",
-      "Keine persönlichen Daten anderer weitergeben (Adresse, Telefonnummer, Fotos, Codes)",
-      "Nachrichten und Bilder anderer nicht ohne Erlaubnis weiterleiten oder abfotografieren",
-      "Kein Betrug – keine Vorkasse-Tricks, keine Fake-Gewinnspiele, keine Kettenbriefe",
-      "Kein Spam – keine Massennachrichten, keine Werbung, keine fremden Einladungslinks",
-      "Keine Schadsoftware, keine Phishing-Links, keine Versuche, an fremde Codes oder Geräte zu kommen",
-      "Gruppen: Wer eine Gruppe gründet, achtet auf den Ton – Mitglieder nur mit deren Einverständnis hinzufügen",
-      "Public: nur Inhalte, die für alle passen – keine Gewalt-, Schock- oder Sexbilder"]],
-    ["Deine Sicherheit", [
-      "Kurz-Code, Muster und Sicherheitswort niemals weitergeben – OFFK3Y fragt nie danach",
-      "OFFK3Y schreibt dir nur im roten OFFK3Y-Chat – nie aus einem anderen Chat, nie als „Support“",
-      "Das OFFK3Y-Gerät gehört nur dir – nicht verleihen, nicht entsperrt liegen lassen",
-      "Kontakte nur über den QR-Code am Gerät hinzufügen und prüfen, ob es wirklich die Person ist",
-      "Gerät oder Handy verloren? Melde es sofort unter Menü → Info → „Problem melden“ – wir sperren es für dich",
-      "Wenn du Verstöße gegen unsere Regeln findest, melde sie uns bitte – unter Menü → Info → „Problem melden“"]],
-    ["Allgemein", [
-      "Ab 18 Jahren",
-      "OFFK3Y kann deine Chats nicht lesen – du bist für das verantwortlich, was du schreibst und verschickst"]]];
-
-  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  let offen = null;
-  const sperre = (e) => { if (offen && !e.target.closest(".ar-box")) e.preventDefault(); };
-  document.addEventListener("touchmove", sperre, { passive: false });
-
-  function regelnZeigen(pflicht) {
-    if (offen) return;
-    const s = el("div", "ar-schleier"), box = el("div", "ar-box");
-    s.setAttribute("role", "dialog"); s.setAttribute("aria-modal", "true");
-    const malen = (nr) => {
-      box.textContent = "";
-      if (!pflicht) { const zu = el("button", "ar-zu", "✕"); zu.type = "button"; zu.setAttribute("aria-label", "Schließen"); zu.onclick = schliessen; box.appendChild(zu); }
-      box.appendChild(el("h2", "ar-titel", "OFFK3Y-Regeln"));
-      box.appendChild(el("small", "ar-seite", "Seite " + nr + " von 2"));
-      if (nr === 1) {
-        const rot = el("div", "ar-rot"); rot.appendChild(el("b", "", "Absolut verboten"));
-        const ul = el("ul"); for (const t of ROT) ul.appendChild(el("li", "", t)); rot.appendChild(ul);
-        rot.appendChild(el("p", "ar-folge", FOLGE)); box.appendChild(rot);
-      } else {
-        for (const [kopf, liste] of TEILE) {
-          box.appendChild(el("b", "ar-kopf", kopf));
-          const ul = el("ul", "ar-liste"); for (const t of liste) ul.appendChild(el("li", "", t)); box.appendChild(ul);
-        }
-      }
-      const ok = el("button", "ar-ok" + (nr === 1 ? " rot" : ""), nr === 1 ? "Verstanden" : (pflicht ? "Verstanden – los geht’s" : "Schließen")); ok.type = "button";
-      ok.onclick = () => {
-        if (nr === 1) { malen(2); box.scrollTop = 0; return; }
-        if (pflicht) schreib("app_regeln", APP_REGELN_STAND);
-        schliessen();
-      };
-      box.appendChild(ok);
-    };
-    function schliessen() { s.remove(); offen = null; document.documentElement.classList.remove("ar-offen"); }
-    malen(1);
-    s.appendChild(box); document.body.appendChild(s); offen = s;
-    document.documentElement.classList.add("ar-offen");
-  }
-  window.appRegelnZeigen = regelnZeigen;
-  const knopf = document.getElementById("m-regeln-knopf");
-  if (knopf) knopf.onclick = () => regelnZeigen(false);
-
   function chatBegruessen() {
     if (lies("ok_chat_hallo", 0)) return;
     schreib("ok_chat_hallo", 1);
@@ -9328,7 +9251,6 @@ function stufeKlappen() {
       ($("#frage-schleier") ? $("#frage-schleier").classList.contains("weg") : true);
     if (!bereit) { setTimeout(warten, 2500); return; }
     try { chatBegruessen(); } catch (x) {   }
-    if ((+lies("app_regeln", 0)) < APP_REGELN_STAND) regelnZeigen(true);
   }
   setTimeout(warten, 4000);
 })();

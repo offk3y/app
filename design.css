@@ -2520,27 +2520,6 @@ html.ruhig #ks-start .ks-lader .kl-lauf { animation-duration: 2.4s; }
 @keyframes kc-weich-ein { from { opacity: 0; } to { opacity: 1; } }
 #ks-vor .ks-kachel { display: none !important; }
 
-html.ar-offen, html.ar-offen body { overflow: hidden !important; }
-.ar-schleier { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, .82); }
-.ar-box { position: relative; width: min(92vw, 440px); max-height: 86vh; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-  padding: 24px 20px 18px; background: #000; border: 1px solid var(--ok-linie); box-shadow: 0 0 40px -18px rgba(60, 196, 245, .6); color: var(--ok-weiss); text-align: left; }
-.ar-zu { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; min-height: 0; padding: 0; border: 1px solid var(--ok-linie2); border-radius: 0; background: none; color: var(--ok-leise); font-size: 16px; }
-.ar-titel { margin: 0 44px 2px 0; font-family: var(--ok-duenn); font-size: 26px; font-weight: 200; letter-spacing: .12em; text-transform: uppercase; color: var(--ok-weiss); }
-.ar-seite { display: block; margin: 0 0 14px; font: 400 10.5px var(--mono, monospace); letter-spacing: .12em; text-transform: uppercase; color: var(--ok-leise); }
-.ar-rot { padding: 12px 12px 10px; border: 1px solid rgba(255, 93, 93, .55); background: rgba(255, 60, 60, .08); }
-.ar-rot > b { display: block; margin: 0 0 6px; font: 600 11px var(--mono, monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--ok-rot); }
-.ar-rot ul, .ar-liste { margin: 0; padding: 0 0 0 18px; }
-.ar-rot li { margin: 0 0 5px; color: #ffc4c4; font-size: 14px; font-weight: 400; line-height: 1.4; }
-.ar-folge { margin: 10px 0 0; color: #ff8a8a; font-size: 13.5px; font-weight: 600; line-height: 1.45; }
-.ar-kopf { display: block; margin: 14px 0 6px; font: 500 10.5px var(--mono, monospace); letter-spacing: .16em; text-transform: uppercase; color: var(--ok-eis); }
-.ar-liste li { margin: 0 0 4px; color: var(--ok-weiss); font-size: 14px; font-weight: 300; line-height: 1.4; }
-.ar-ok { display: block; width: 100%; margin: 18px 0 0; padding: 14px 10px; min-height: 0; border-radius: 0; background: none; border: 1px solid var(--ok-eis); color: var(--ok-eis);
-  font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; box-shadow: none; }
-.ar-ok.rot { border-color: rgba(255, 93, 93, .7); color: #ffb3b3; }
-#m-regeln-knopf, #s-menue #m-regeln-knopf { display: block; width: 100%; margin: 14px 0 4px !important; padding: 13px 14px !important; min-height: 0; border-radius: 0 !important;
-  border: 1px solid rgba(230, 238, 245, .5) !important; background: rgba(255, 255, 255, .04) !important; box-shadow: 0 0 18px -8px rgba(255, 255, 255, .35) !important;
-  text-align: center !important; color: #eef3f7 !important; font: 500 12px var(--mono) !important; letter-spacing: .16em !important; text-transform: uppercase; }
-#m-regeln-knopf:active { background: rgba(255, 255, 255, .1) !important; }
 html body .mt-knopf { min-width: 34px; height: 34px; padding: 0 7px; border: 1px solid var(--ok-linie); border-radius: 8px; background: rgba(60, 196, 245, .06);
   box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html body .mt-knopf:active { background: rgba(60, 196, 245, .16); }
