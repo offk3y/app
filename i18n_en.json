@@ -1669,7 +1669,10 @@
   "Zieh in die OFFK3Y-App um: Sie lädt nur vom Medion unterschriebenen Code und läuft über Tor. Kontakte, Chats und Gruppen kommen mit.": "Move to the OFFK3Y app: it loads only code signed offline and runs over Tor. Contacts, chats and groups come along.",
   "Umzug aus dem alten Kurier: 1. Adresse kopieren. 2. Im alten Kurier unter Info „…umziehen“ tippen. 3. Hier Kontakte und Chats einfügen.": "Moving from the old courier: 1. Copy address. 2. In the old courier tap “…move” under Info. 3. Paste contacts and chats here.",
   "1. Auf offk3y.de → Installieren → „App laden“ und die App einrichten.\n2. In der App: Menü → „Meine Adresse kopieren“.\n3. Hier „Adresse einfügen“ tippen.\n\nDiesen Browser-Kurier erst schließen, wenn in der App alles da ist.": "1. On offk3y.de → Install → “Download app” and set up the app.\n2. In the app: menu → “Copy my address”.\n3. Tap “Paste address” here.\n\nOnly close this browser courier once everything is in the app.",
-  "Bitte im NEUEN Kurier zuerst „Meine Adresse kopieren“ tippen.": "Please first tap “Copy my address” in the NEW courier."
+  "Bitte im NEUEN Kurier zuerst „Meine Adresse kopieren“ tippen.": "Please first tap “Copy my address” in the NEW courier.",
+  "Nach dem Einfügen im OFFK3Y-Gerät: Menü → Ich → „OFFK3Y-Kurier neu verbinden“ und den NEUEN Kurier verbinden. Erst dann erkennt er dein Gerät – und deine Kontakte bekommen den Umzug mit Geräte-Unterschrift.": "After pasting, on the OFFK3Y device: menu → Me → “Reconnect OFFK3Y courier” and connect the NEW courier. Only then does it recognise your device – and your contacts receive the move with the device signature.",
+  "Brief mit Quanten-Schutz – kein passender Kontakt-Schlüssel": "Letter with quantum protection – no matching contact key",
+  "Quanten-Schutz nach dem Umzug neu gestartet": "Quantum protection restarted after moving"
  },
  "muster": [
   {
