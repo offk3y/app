@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.86.26.K";
+const FASSUNG = "V 1.87.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -680,7 +680,7 @@ async function briefGescannt(text) {
   schreib("brief", { i, d: b64uKurz(d), p: b64uKurz(p), s: b64uKurz(s), b: typeof r.b === "string" ? r.b : "" }); briefPrivCache = null;
   if (alt) { const h = lies("huelle", {}); for (const a of Object.keys(h)) if (h[a].q === "sb") delete h[a]; schreib("huelle", h); }
   for (const k of kontakte) await briefHuelle(k);
-  hinweisFenster("Goldbrief aktiv ✓", "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein Siegel oder Schloss im Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.", "ok");
+  hinweisFenster("Goldbrief aktiv ✓", "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein Umschlag oder Schloss im Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.", "ok");
   torNeuZeigen(); try { wegZeigen(1); } catch (x) {   }
   for (const k of kontakte.filter((x) => x.pub && !x.getrennt && !x.einseitig)) { await huelleZustandSenden(k); await new Promise((ok) => setTimeout(ok, 200)); }
 }
@@ -5605,9 +5605,12 @@ async function alleChatsLeeren() {
 let technikTipps = 0, technikZeit = 0;
 $("#m-info").onclick = () => {
   const jetzt = Date.now();
-  technikTipps = jetzt - technikZeit < 700 ? technikTipps + 1 : 1;
+  technikTipps = jetzt - technikZeit < 1000 ? technikTipps + 1 : 1;
   technikZeit = jetzt;
-  if (technikTipps >= 7) { technikTipps = 0; $("#m-technik").classList.toggle("weg"); if (!$("#m-technik").classList.contains("weg")) diagFuellen(); }
+  if (technikTipps >= 7) {
+    technikTipps = 0; $("#m-technik").classList.toggle("weg");
+    if (!$("#m-technik").classList.contains("weg")) { diagFuellen(); setTimeout(() => { try { $("#m-technik").scrollIntoView({ behavior: "smooth", block: "start" }); } catch (x) { $("#m-technik").scrollIntoView(); } }, 60); }
+  }
 };
 $("#m-echt-knopf").onclick = () => { const e = $("#m-echt"), auf = e.classList.toggle("weg") === false; $("#m-echt-knopf").setAttribute("aria-expanded", auf ? "true" : "false"); };
 function diagGeraet() {
@@ -9188,10 +9191,10 @@ function wegZeigen(n) {
     if (w) w.dataset.tor = (tor ? "1" : "0") + (geraet ? "g" : brief ? "b" : "");
     z.textContent = (tor ? "Mit Tor" : "Ohne Tor") + (gold ? " + " + was : "");
     if (t) t.textContent = tor
-      ? (geraet ? "Doppelt verschlüsselt mit Wappen-Kontakten · keine IP beim Server · Schlüssel offline"
-        : brief ? "Doppelt verschlüsselt mit Wappen-Kontakten · keine IP beim Server · noch stärker: OFFK3Y-Gerät"
+      ? (geraet ? "Doppelt verschlüsselt mit anderen Wappen-Kontakten · keine IP beim Server · Schlüssel offline"
+        : brief ? "Doppelt verschlüsselt mit anderen Wappen-Kontakten · keine IP beim Server · noch stärker: OFFK3Y-Gerät"
               : "Verschlüsselt · keine IP beim Server · stärker: Goldbrief oder OFFK3Y-Gerät")
-      : (gold ? "Doppelt verschlüsselt mit Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen " + (geraet ? "gold" : "blau")
+      : (gold ? "Doppelt verschlüsselt mit anderen Wappen-Kontakten · Server sieht deine IP · mit Tor: Wappen " + (geraet ? "gold" : "blau")
               : "Verschlüsselt · Server sieht deine IP · stärker: OFFK3Y-App mit Tor + Goldbrief");
   };
   const fertig = () => {
@@ -9204,6 +9207,34 @@ function wegZeigen(n) {
   fertig();
   if (!torEcht() && !n) torStandHolen(true).then(fertig);
 }
+
+
+const WAPPEN_ERKL = [
+  ["1g", "OFFK3Y-Gerät mit Tor", "Bester Schutz: Schlüssel offline, doppelt verschlüsselt, keine IP beim Server."],
+  ["0g", "OFFK3Y-Gerät ohne Tor", "Schlüssel offline, doppelt verschlüsselt – aber der Server sieht die IP."],
+  ["1b", "Goldbrief mit Tor", "Doppelt verschlüsselt, keine IP beim Server – Schlüssel liegen auf dem Handy."],
+  ["0b", "Goldbrief ohne Tor", "Doppelt verschlüsselt – aber der Server sieht die IP."],
+  ["1", "Nur Tor", "Verschlüsselt, keine IP beim Server."],
+  ["0", "Ohne Tor", "Verschlüsselt – aber der Server sieht die IP. Am wenigsten geschützt."],
+];
+function stufeMehrFuellen() {
+  const m = $("#m-stufe-mehr"); if (!m || m.childElementCount) return;
+  const kopf = document.createElement("p"); kopf.className = "msm-kopf";
+  kopf.textContent = "Doppelt verschlüsselt wird zwischen zwei Kontakten, die beide ein Schloss oder einen Umschlag im Wappen haben.";
+  m.appendChild(kopf);
+  for (const [w, titel, text] of WAPPEN_ERKL) {
+    const z = document.createElement("div"); z.className = "msm-zeile";
+    const i = document.createElement("i"); i.className = "m-stufe-w"; i.dataset.tor = w; i.setAttribute("aria-hidden", "true");
+    const d = document.createElement("div"); const b = document.createElement("b"); b.textContent = titel; const s = document.createElement("span"); s.textContent = text;
+    d.append(b, s); z.append(i, d); m.appendChild(z);
+  }
+}
+function stufeKlappen() {
+  stufeMehrFuellen();
+  const auf = $("#m-stufe-mehr").classList.toggle("weg") === false;
+  $("#m-stufe-text").classList.toggle("auf", auf);
+}
+{ const z = document.querySelector("#s-menue .m-stufe"); if (z) z.onclick = stufeKlappen; const t = $("#m-stufe-text"); if (t) t.onclick = stufeKlappen; }
 
 (function () {
   "use strict";

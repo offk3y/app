@@ -9,7 +9,7 @@
         karte.dataset.m8 = "1";
         let gruppe = null;
         for (const el of Array.from(karte.children)) {
-          const istHinweis = el.matches("p.hinweis, p.ok, pre, #m-aufladen-form, #m-name-form, #m-stufe-text, .m-unterpunkt");
+          const istHinweis = el.matches("p.hinweis, p.ok, pre, #m-aufladen-form, #m-name-form, #m-stufe-text, #m-stufe-mehr, .m-unterpunkt");
           if (!gruppe || !istHinweis) { gruppe = document.createElement("div"); gruppe.className = "m8-zeile"; karte.insertBefore(gruppe, el); }
           gruppe.appendChild(el);
         }
