@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.88.26.K";
+const FASSUNG = "V 1.89.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -1026,6 +1026,10 @@ async function paketOeffnen(text, extra) {
       if (d.a === "h" && !extra && d.x && d.x.sf === 1) standAntworten(k);
       if ((d.tr === 1 || d.tr === 0) && extra && k.fremd) torFremdMerken(k.adresse, d.tr === 1);
       if (d.dw && !extra) wegNachholen(k, d.dw);
+      if (d.a === "u" && !extra && d.x && typeof d.x.a === "string") {
+        const x = d.x; setTimeout(() => { umzugVonKontakt(k, String(x.a), String(x.p || "")).catch(() => {   }); }, 0);
+        return { k, art: "huelle", kennung: "", zeit: 0 };
+      }
       if (d.a === "h") return { k, art: "huelle", kennung: typeof d.n === "string" ? d.n : "", zeit: Number(d.z) || 0 };
       if (d.a === "i") return { k, art: "codecinfo", kennung: typeof d.n === "string" ? d.n : "", zeit: Number(d.z) || 0 };
       if (k.einseitig && !extra && d.a !== "c" && !d.g) { delete k.einseitig; schreib("kontakte", kontakte); }
@@ -7982,6 +7986,42 @@ function umzugUnbewiesen(k, neu) {
   m[k.adresse] = neu; schreib("umzug_unbewiesen", m);
   hinweisFenster(k.name + " hat OFFK3Y neu eingerichtet", "Das neue OFFK3Y von „" + k.name + "“ ließ sich nicht über das OFFK3Y-Gerät bestätigen – zur Sicherheit stellt dein OFFK3Y deshalb nicht selbst um. Tauscht beim nächsten Treffen eure Kontakt-Codes neu aus.", "rot");
 }
+async function umzugUebernehmen(k, alt, neu, npub) {
+  if (k.pub && k.geprueft === k.pub) {
+    const uf = lies("umzug_frage", {});
+    if (uf[alt] === neu) return null;
+    const ja = await bestaetigen("Neues Handy von „" + k.name + "“?", "„" + k.name + "“ hat OFFK3Y neu eingerichtet. Du hast diesen Kontakt als persönlich geprüft markiert – darum stellt OFFK3Y erst um, wenn du es bestätigst. " +
+      "Hat dir „" + k.name + "“ selbst gesagt, dass es ein neues Handy gibt?", "Ja, umstellen", warnSymbol());
+    if (!ja) {
+      uf[alt] = neu; schreib("umzug_frage", uf);
+      hinweisFenster("Nicht umgestellt", "Deine Nachrichten gehen weiter an das bisherige OFFK3Y von „" + k.name + "“. Tauscht beim nächsten Treffen eure Kontakt-Codes neu aus.", "rot");
+      return null;
+    }
+    delete k.geprueft;
+  }
+  const doppelt = kontakte.find((c) => c.adresse === neu);
+  if (doppelt) {
+    doppelt.alt = [...new Set((doppelt.alt || []).concat(k.alt || [], [alt]))].slice(-5);
+    doppelt.name = k.name;
+    for (const e of nachrichten) if (e.wer === alt) e.wer = neu;
+    adresseUmziehen(alt, neu, doppelt.pub);
+    kontakte = kontakte.filter((c) => c !== k);
+    setTimeout(() => { gruppenNachschicken(neu); }, 1500);
+    return doppelt.name;
+  }
+  k.alt = (k.alt || []).concat([alt]).slice(-5);
+  k.adresse = neu;
+  delete k.rot;
+  delete k.pq;
+  const vorher = k.pub;
+  if (vorher) k.pubs = [...new Set([vorher].concat(k.pubs || []))].slice(0, 4);
+  if (/^04[0-9a-f]{128}$/.test(npub)) k.pub = npub; else delete k.pub;
+  for (const e of nachrichten) if (e.wer === alt) e.wer = neu;
+  adresseUmziehen(alt, neu, k.pub);
+  setTimeout(() => { gruppenNachschicken(neu); }, 1500);
+  if (k.pub && k.pub !== vorher && !(k.pubs || []).includes(k.pub)) { k.neuSchluessel = Date.now(); merken({ wer: neu, r: "ein", art: "spiel", t: Date.now(), text: "🔑 " + k.name + " hat OFFK3Y neu eingerichtet – neue Sicherheitsnummer. Vergleicht sie beim nächsten Treffen (Kontakt antippen)." }); }
+  return k.name;
+}
 async function umzuegePruefen() {
   if (!meineAdresse || !geheim || !kontakte.length || Date.now() - umzugZuletzt < 300000) return;
   umzugZuletzt = Date.now();
@@ -8001,41 +8041,8 @@ async function umzuegePruefen() {
     const k = kontakte.find((c) => c.adresse === alt);
     if (!k || !/^[0-9a-f]{32}$/.test(neu) || neu === meineAdresse) continue;
     if (!(await umzugBewiesen(alt, w))) { umzugUnbewiesen(k, neu); continue; }
-    if (k.pub && k.geprueft === k.pub) {
-      const uf = lies("umzug_frage", {});
-      if (uf[alt] === neu) continue;
-      const ja = await bestaetigen("Neues Handy von „" + k.name + "“?", "„" + k.name + "“ hat OFFK3Y neu eingerichtet. Du hast diesen Kontakt als persönlich geprüft markiert – darum stellt OFFK3Y erst um, wenn du es bestätigst. " +
-        "Hat dir „" + k.name + "“ selbst gesagt, dass es ein neues Handy gibt?", "Ja, umstellen", warnSymbol());
-      if (!ja) {
-        uf[alt] = neu; schreib("umzug_frage", uf);
-        hinweisFenster("Nicht umgestellt", "Deine Nachrichten gehen weiter an das bisherige OFFK3Y von „" + k.name + "“. Tauscht beim nächsten Treffen eure Kontakt-Codes neu aus.", "rot");
-        continue;
-      }
-      delete k.geprueft;
-    }
-    const doppelt = kontakte.find((c) => c.adresse === neu);
-    if (doppelt) {
-      doppelt.alt = [...new Set((doppelt.alt || []).concat(k.alt || [], [alt]))].slice(-5);
-      doppelt.name = k.name;
-      for (const e of nachrichten) if (e.wer === alt) e.wer = neu;
-      adresseUmziehen(alt, neu, doppelt.pub);
-      kontakte = kontakte.filter((c) => c !== k);
-      setTimeout(() => { gruppenNachschicken(neu); }, 1500);
-      namen.push(doppelt.name);
-      continue;
-    }
-    k.alt = (k.alt || []).concat([alt]).slice(-5);
-    k.adresse = neu;
-    delete k.rot;
-    delete k.pq;
-    const vorher = k.pub;
-    if (vorher) k.pubs = [...new Set([vorher].concat(k.pubs || []))].slice(0, 4);
-    if (/^04[0-9a-f]{128}$/.test(npub)) k.pub = npub; else delete k.pub;
-    for (const e of nachrichten) if (e.wer === alt) e.wer = neu;
-    adresseUmziehen(alt, neu, k.pub);
-    setTimeout(() => { gruppenNachschicken(neu); }, 1500);
-    if (k.pub && k.pub !== vorher && !(k.pubs || []).includes(k.pub)) { k.neuSchluessel = Date.now(); merken({ wer: neu, r: "ein", art: "spiel", t: Date.now(), text: "🔑 " + k.name + " hat OFFK3Y neu eingerichtet – neue Sicherheitsnummer. Vergleicht sie beim nächsten Treffen (Kontakt antippen)." }); }
-    namen.push(k.name);
+    const name = await umzugUebernehmen(k, alt, neu, npub);
+    if (name) namen.push(name);
   }
   if (!namen.length) return;
   warteNochmal = true;
@@ -9235,6 +9242,70 @@ function stufeKlappen() {
   $("#m-stufe-text").classList.toggle("auf", auf);
 }
 { const z = document.querySelector("#s-menue .m-stufe"); if (z) z.onclick = stufeKlappen; const t = $("#m-stufe-text"); if (t) t.onclick = stufeKlappen; }
+
+
+const UMZ_PRAEFIX = "UMZ1.";
+const CODE_HAUS_ADRESSE = "https://offk3y.github.io/app/";
+const imCodeHaus = () => location.hostname === "offk3y.github.io";
+async function umzugVonKontakt(k, neu, npub) {
+  if (!k || !kontakte.includes(k) || !/^[0-9a-f]{32}$/.test(neu) || !/^04[0-9a-f]{128}$/.test(npub) || neu === meineAdresse || neu === k.adresse) return;
+  const name = await umzugUebernehmen(k, k.adresse, neu, npub);
+  if (!name) return;
+  warteNochmal = true;
+  schreib("kontakte", kontakte); speichern();
+  try { kontakteZeigen(); chatListeZeigen(); } catch (x) {   }
+  hinweisFenster("„" + name + "“ ist umgezogen", "„" + name + "“ nutzt jetzt den geprüften OFFK3Y-Kurier. Deine Nachrichten gehen ab jetzt automatisch dorthin – Chats und Gruppen bleiben.", "ok");
+}
+async function textAusZwischenablage(frage) {
+  try { const t = await navigator.clipboard.readText(); if (t && t.trim()) return t.trim(); } catch (x) {   }
+  const t = window.prompt(frage, ""); return t ? t.trim() : "";
+}
+async function textInZwischenablage(t, frage) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (x) { window.prompt(frage, t); return false; }
+}
+function umzugKnoepfe() {
+  const alt = !window.NotizenApp && !imCodeHaus() && /(^|\.)offk3y\.de$/i.test(location.hostname);
+  const neu = imCodeHaus() && !lies("umzug_fertig", false);
+  for (const [id, an] of [["m-umzug-alt", alt], ["m-umzug-adresse", neu], ["m-umzug-einfuegen", neu]]) { const b = document.getElementById(id); if (b) b.classList.toggle("weg", !an); }
+  const h = document.getElementById("m-umzug-hinweis"); if (h) h.classList.toggle("weg", !(alt || neu));
+  if (h) h.textContent = alt ? "Zieh in den geprüften Kurier um: Sein Programm ist vom Medion unterschrieben und kommt nicht vom Server. Kontakte, Chats und Gruppen kommen mit."
+    : "Umzug aus dem alten Kurier: 1. Adresse kopieren. 2. Im alten Kurier „Ins Code-Haus umziehen“. 3. Hier Kontakte und Chats einfügen.";
+}
+{ const b = document.getElementById("m-umzug-alt"); if (b) b.onclick = () => {
+    hinweisFenster("Ins Code-Haus umziehen",
+      "1. In Safari öffnen: offk3y.github.io/app → Teilen → „Zum Home-Bildschirm“.\n2. Das neue Symbol öffnen, ganz schließen, neu öffnen und einrichten.\n" +
+      "3. Im NEUEN Kurier: Menü → „Meine Adresse kopieren“.\n4. Hier „Adresse einfügen“ tippen.\n\nDieses alte Symbol erst löschen, wenn im neuen alles da ist.",
+      "info", "Adresse einfügen", async () => {
+        const t = await textAusZwischenablage("Adresse aus dem neuen Kurier hier einfügen:");
+        const m = /^UMZ1\.([0-9a-f]{32})\.(04[0-9a-f]{128})$/.exec(t);
+        if (!m) { hinweisFenster("Keine Umzugs-Adresse", "Bitte im NEUEN Kurier (offk3y.github.io) zuerst „Meine Adresse kopieren“ tippen.", "fehler"); return; }
+        if (m[1] === meineAdresse) { hinweisFenster("Gleicher Kurier", "Das ist die Adresse dieses Kuriers – bitte die aus dem NEUEN Kurier kopieren.", "fehler"); return; }
+        const mit = kontakte.filter((k) => k.pub && !systemChat(k.adresse));
+        if (!await bestaetigen("Umzug starten?", mit.length + " Kontakte bekommen verschlüsselt deine neue Adresse und stellen selbst um. Danach kopierst du Kontakte und Chats in den neuen Kurier.", "Umziehen", undefined, "ok")) return;
+        infoZeigen("Kontakte werden informiert …");
+        let ok = 0;
+        for (const k of mit) {
+          try { const p = await paketBauen(k, "u", { a: m[1], p: m[2] }); if (p) { await ruf("/api/senden", { an: k.adresse, code: p, still: true }); ok++; } } catch (x) {   }
+        }
+        let code = "";
+        try { code = await mitnehmenAusgeben(); } catch (x) { hinweisFenster("Kontakte und Chats ließen sich nicht packen", "Fehler: " + ((x && x.message) || "unbekannt") + ". Bitte nochmal „Ins Code-Haus umziehen“.", "fehler"); return; }
+        schreib("umzug_gesendet", { neu: m[1], t: Date.now() });
+        hinweisFenster("Kontakte informiert ✓", ok + " von " + mit.length + " Kontakten wissen jetzt deine neue Adresse.\nJetzt Kontakte und Chats kopieren und im NEUEN Kurier unter Menü → „Kontakte und Chats einfügen“ einfügen. Der Code gilt 2 Stunden.",
+          "ok", "Kontakte und Chats kopieren", () => { textInZwischenablage(code, "Diesen Code kopieren:"); });
+      });
+  }; }
+{ const b = document.getElementById("m-umzug-adresse"); if (b) b.onclick = async () => {
+    if (!meineAdresse || !meinOeffentlich) { infoZeigen("Bitte zuerst den Kurier einrichten."); return; }
+    const ok = await textInZwischenablage(UMZ_PRAEFIX + meineAdresse + "." + meinOeffentlich, "Diese Adresse kopieren:");
+    if (ok) hinweisFenster("Adresse kopiert ✓", "Jetzt den ALTEN Kurier öffnen: Menü → „Ins Code-Haus umziehen“ → „Adresse einfügen“.", "ok");
+  }; }
+{ const b = document.getElementById("m-umzug-einfuegen"); if (b) b.onclick = async () => {
+    const t = await textAusZwischenablage("Code aus dem alten Kurier hier einfügen:");
+    if (!t.startsWith(MIT_PRAEFIX)) { hinweisFenster("Kein Umzugs-Code", "Bitte im ALTEN Kurier nach dem Umzug „Kontakte und Chats kopieren“ tippen.", "fehler"); return; }
+    schreib("umzug_fertig", true);
+    mitnehmenEinlesen(t);
+  }; }
+setTimeout(umzugKnoepfe, 0);
 
 (function () {
   "use strict";

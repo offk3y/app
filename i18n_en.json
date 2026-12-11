@@ -1534,7 +1534,6 @@
   "könnt euch schreiben.": "can write to each other.",
   "den Aufladecode eingeben.": "enter the top-up code.",
   "deine Wörter bleiben auf dem OFFK3Y-Gerät – du kannst die Wallet jederzeit wieder verbinden.": "your words stay on the OFFK3Y device – you can connect the wallet again at any time.",
-  "Sag Claude diese Prüfzahl. Sobald das Postfach fest eingebaut ist, kommen Bestell-Anfragen": "Tell Claude this check number. As soon as the mailbox is built in, order requests",
   "Support von der Homepage hier im Chat an.": "support from the website arrive here in the chat.",
   "scanne den Code mit dem OFFK3Y-Gerät (dort auf „OFFK3Y“ tippen → Info → „Update einspielen“).": "scan the code with your OFFK3Y device (there tap “OFFK3Y” → Info → “Install update”).",
   "bekommt keine Post. Seine Kontakte sehen ihn als gesperrt. Entsperren nur in der Offline-Werkstatt.": "gets no mail. Their contacts see them as blocked. Unblocking only in the offline workshop.",
@@ -1638,7 +1637,34 @@
   "Bitcoin und PGP": "Bitcoin and PGP",
   "Guthaben, Empfangen, Zahlungen vorbereiten – unterschreiben kann nur dein OFFK3Y-Gerät.": "Balance, receiving, preparing payments – only your OFFK3Y device can sign.",
   "PGP-Blöcke zum OFFK3Y-Gerät bringen und fertige abholen – lesen und schreiben nur offline.": "Bring PGP blocks to the OFFK3Y device and collect finished ones – reading and writing only offline.",
-  "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein Umschlag oder Schloss im Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.": "With every contact who also has a Gold letter or an OFFK3Y device, every message now lies in two envelopes. An envelope or lock in the shield on the profile picture shows: this contact has a Gold letter or an OFFK3Y device.\n\nYou can now destroy the letter – it does not work a second time."
+  "Mit jedem Kontakt, der auch einen Goldbrief oder ein OFFK3Y-Gerät hat, liegt jede Nachricht jetzt in zwei Umschlägen. Ein Umschlag oder Schloss im Wappen am Profilbild zeigt: Dieser Kontakt hat einen Goldbrief oder ein OFFK3Y-Gerät.\n\nDen Brief kannst du jetzt vernichten – er funktioniert kein zweites Mal.": "With every contact who also has a Gold letter or an OFFK3Y device, every message now lies in two envelopes. An envelope or lock in the shield on the profile picture shows: this contact has a Gold letter or an OFFK3Y device.\n\nYou can now destroy the letter – it does not work a second time.",
+  "Notiere diese Prüfzahl. Sobald das Postfach fest eingebaut ist, kommen Bestell-Anfragen": "Note down this check number. As soon as the mailbox is built in, order requests",
+  "Ins Code-Haus umziehen": "Move to the Code House",
+  "Meine Adresse kopieren": "Copy my address",
+  "Kontakte und Chats einfügen": "Paste contacts and chats",
+  "Zieh in den geprüften Kurier um: Sein Programm ist vom Medion unterschrieben und kommt nicht vom Server. Kontakte, Chats und Gruppen kommen mit.": "Move to the verified courier: its program is signed offline and does not come from the server. Contacts, chats and groups come along.",
+  "Umzug aus dem alten Kurier: 1. Adresse kopieren. 2. Im alten Kurier „Ins Code-Haus umziehen“. 3. Hier Kontakte und Chats einfügen.": "Moving from the old courier: 1. Copy address. 2. In the old courier tap “Move to the Code House”. 3. Paste contacts and chats here.",
+  "1. In Safari öffnen: offk3y.github.io/app → Teilen → „Zum Home-Bildschirm“.\n2. Das neue Symbol öffnen, ganz schließen, neu öffnen und einrichten.\n3. Im NEUEN Kurier: Menü → „Meine Adresse kopieren“.\n4. Hier „Adresse einfügen“ tippen.\n\nDieses alte Symbol erst löschen, wenn im neuen alles da ist.": "1. Open in Safari: offk3y.github.io/app → Share → “Add to Home Screen”.\n2. Open the new icon, close it completely, open it again and set it up.\n3. In the NEW courier: menu → “Copy my address”.\n4. Tap “Paste address” here.\n\nOnly delete this old icon once everything is in the new one.",
+  "Adresse einfügen": "Paste address",
+  "Adresse aus dem neuen Kurier hier einfügen:": "Paste the address from the new courier here:",
+  "Keine Umzugs-Adresse": "No moving address",
+  "Bitte im NEUEN Kurier (offk3y.github.io) zuerst „Meine Adresse kopieren“ tippen.": "Please first tap “Copy my address” in the NEW courier (offk3y.github.io).",
+  "Gleicher Kurier": "Same courier",
+  "Das ist die Adresse dieses Kuriers – bitte die aus dem NEUEN Kurier kopieren.": "This is the address of this courier – please copy the one from the NEW courier.",
+  "Umzug starten?": "Start moving?",
+  "Umziehen": "Move",
+  "Kontakte werden informiert …": "Informing contacts …",
+  "Kontakte und Chats ließen sich nicht packen": "Contacts and chats could not be packed",
+  "Kontakte informiert ✓": "Contacts informed ✓",
+  "Kontakte und Chats kopieren": "Copy contacts and chats",
+  "Diesen Code kopieren:": "Copy this code:",
+  "Bitte zuerst den Kurier einrichten.": "Please set up the courier first.",
+  "Diese Adresse kopieren:": "Copy this address:",
+  "Adresse kopiert ✓": "Address copied ✓",
+  "Jetzt den ALTEN Kurier öffnen: Menü → „Ins Code-Haus umziehen“ → „Adresse einfügen“.": "Now open the OLD courier: menu → “Move to the Code House” → “Paste address”.",
+  "Code aus dem alten Kurier hier einfügen:": "Paste the code from the old courier here:",
+  "Kein Umzugs-Code": "No moving code",
+  "Bitte im ALTEN Kurier nach dem Umzug „Kontakte und Chats kopieren“ tippen.": "Please tap “Copy contacts and chats” in the OLD courier after moving."
  },
  "muster": [
   {
@@ -3778,16 +3804,16 @@
    "en": "Check number: $1"
   },
   {
-   "de": "^Sag Claude diese Prüfzahl\\. Sobald das Postfach fest eingebaut ist, kommen Bestell-Anfragen und Support von der Homepage hier im Chat an\\.$",
-   "en": "Tell Claude this check number. As soon as the mailbox is built in, order requests and support from the website arrive here in the chat."
+   "de": "^Notiere diese Prüfzahl\\. Sobald das Postfach fest eingebaut ist, kommen Bestell-Anfragen und Support von der Homepage hier im Chat an\\.$",
+   "en": "Note down this check number. As soon as the mailbox is built in, order requests and support from the website arrive here in the chat."
   },
   {
-   "de": "^Sie muss mit der Prüfzahl auf deinem OFFK3Y-Gerät übereinstimmen\\. Sag sie Claude – danach werden alle Anfragen von der Homepage nur noch für dein Gerät verschlossen\\.$",
-   "en": "It must match the check number on your OFFK3Y device. Tell it to Claude – after that all requests from the website are locked for your device only."
+   "de": "^Sie muss mit der Prüfzahl auf deinem OFFK3Y-Gerät übereinstimmen\\. Sobald sie fest eingebaut ist, werden alle Anfragen von der Homepage nur noch für dein Gerät verschlossen\\.$",
+   "en": "It must match the check number on your OFFK3Y device. As soon as it is built in, all requests from the website are locked for your device only."
   },
   {
-   "de": "^Sag sie Claude – danach kannst du Geräte vom OFFK3Y-Gerät aus sperren\\.$",
-   "en": "Tell it to Claude – after that you can block devices from the OFFK3Y device."
+   "de": "^Sobald sie fest eingebaut ist, kannst du Geräte vom OFFK3Y-Gerät aus sperren\\.$",
+   "en": "As soon as it is built in, you can block devices from the OFFK3Y device."
   },
   {
    "de": "^(.+) · mit deinem Admin-OFFK3Y-Gerät scannen$",
@@ -4136,6 +4162,26 @@
   {
    "de": "^Android-App A(\\d+)$",
    "en": "Android app A$1"
+  },
+  {
+   "de": "^(\\d+) Kontakte bekommen verschlüsselt deine neue Adresse und stellen selbst um\\. Danach kopierst du Kontakte und Chats in den neuen Kurier\\.$",
+   "en": "$1 contacts receive your new address encrypted and switch over themselves. Then you copy contacts and chats into the new courier."
+  },
+  {
+   "de": "^(\\d+) von (\\d+) Kontakten wissen jetzt deine neue Adresse\\.\\nJetzt Kontakte und Chats kopieren und im NEUEN Kurier unter Menü → „Kontakte und Chats einfügen“ einfügen\\. Der Code gilt 2 Stunden\\.$",
+   "en": "$1 of $2 contacts now know your new address.\nNow copy contacts and chats and paste them in the NEW courier under menu → “Paste contacts and chats”. The code is valid for 2 hours."
+  },
+  {
+   "de": "^„(.+)“ ist umgezogen$",
+   "en": "“$1” has moved"
+  },
+  {
+   "de": "^„(.+)“ nutzt jetzt den geprüften OFFK3Y-Kurier\\. Deine Nachrichten gehen ab jetzt automatisch dorthin – Chats und Gruppen bleiben\\.$",
+   "en": "“$1” now uses the verified OFFK3Y courier. Your messages now go there automatically – chats and groups stay."
+  },
+  {
+   "de": "^Fehler: (.+)\\. Bitte nochmal „Ins Code-Haus umziehen“\\.$",
+   "en": "Error: $1. Please tap “Move to the Code House” again."
   }
  ]
 }
