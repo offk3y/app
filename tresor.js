@@ -7,7 +7,7 @@
     "geraet_pruef_warte", "geraet_teil_an", "geraet_teil_fehl", "medien_warte", "weitergabe_benutzt", "support_wort", "weg_meine", "shop_schluessel",
     "btc_konto", "pq_eigen",
     "geraet_journal", "einladungen", "geraet_ausweise", "zu_kontakte", "umzug_unbewiesen", "profilbild_ich",
-    "pf_ok", "kl_fremd"]);
+    "pf_ok", "kl_fremd", "mein_tb", "geraet_gids"]);
   const P = "bvk_", SITZUNG = "bvk_tr", FREI = "bvk_tr_frei", RUNDEN = 200000;
   const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (x) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (x) {   } },
     weg: (k) => { try { localStorage.removeItem(k); } catch (x) {   } } };
