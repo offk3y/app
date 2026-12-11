@@ -7,7 +7,7 @@ Nachrichten gehen Ende-zu-Ende verschlüsselt über den Daten-Server offk3y.de; 
 Werkstatt-Siegel (ECDSA P-256) auf einem Rechner, der nie im Internet ist. Der Kurier (`sw.js`) übernimmt eine neue Fassung nur,
 wenn Unterschrift und alle Prüfsummen stimmen und die Fassung nicht älter ist als die bisherige.
 
-Diese Fassung: `v1797005252`
+Diese Fassung: `v1797012267`
 
 ## Selbst prüfen
 
