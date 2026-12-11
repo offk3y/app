@@ -23,7 +23,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.82.26.K";
+const FASSUNG = "V 1.83.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -2115,7 +2115,6 @@ async function verteilerSendenInnen(b, an, dListe) {
 }
 
 const topfVon = (liste) => [...new Set(liste.map((x) => String(x).slice(0, 2).toLowerCase()).filter((x) => /^[0-9a-f]{2}$/.test(x)))];
-const EMPF_TOPF_MAX = 64;
 async function empfHash(adr) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("OFFK3Y-E1|" + String(adr || "").toLowerCase()));
   return hex(h).slice(0, 24);
@@ -8311,27 +8310,6 @@ async function problemVerschluesseln(text, wkB64, marke) {
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", hm, kette(kopf, ct))).slice(0, 16);
   return b64uKurz(kette(kopf, ct, mac));
 }
-async function adminSchluessel(w) {
-  if (!w || !w.zugang || !w.ws) return null;
-  const pin = WS_FEST;
-  if (pin !== w.ws) return null;
-  const block = vonB64u(w.zugang), daten = block.subarray(0, 215);
-  if (block.length !== 279 || !daten.subarray(4).some((x) => x)) return null;
-  const ws = await crypto.subtle.importKey("raw", vonB64u(w.ws), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-  const te = new TextEncoder(), pruef = new Uint8Array(5 + 215); pruef.set(te.encode("OKAZ1"), 0); pruef.set(daten, 5);
-  if (!(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, ws, block.subarray(215), pruef))) return null;
-  return daten.subarray(69, 134);
-}
-async function bildVerschluesseln(dataUrl, pub) {
-  const te = new TextEncoder(), paar = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
-  const eph = new Uint8Array(await crypto.subtle.exportKey("raw", paar.publicKey));
-  const z = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: await crypto.subtle.importKey("raw", pub, { name: "ECDH", namedCurve: "P-256" }, false, []) }, paar.privateKey, 256));
-  const k = new Uint8Array(4 + 32); k.set(te.encode("BVB2"), 0); k.set(z, 4);
-  const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", k), "AES-GCM", false, ["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, te.encode(dataUrl)));
-  const o = new Uint8Array(4 + 65 + 12 + ct.length); o.set(te.encode("BVB2"), 0); o.set(eph, 4); o.set(iv, 69); o.set(ct, 81);
-  return b64uKurz(o);
-}
 function bildVerkleinern(datei) {
   return new Promise((ok, nein) => {
     const url = URL.createObjectURL(datei), img = new Image();
@@ -8354,20 +8332,6 @@ async function adminCodecKopie(titel, text) {
   schreib("problem_antwort", Object.fromEntries(Object.entries(L).slice(-20)));
   const x = titel + "\nVon: " + (meinName || "–") + " · Kurier " + String(meineAdresse || "").slice(0, 8).toUpperCase() + "\n\n" + text;
   return problemVerschluesseln(JSON.stringify({ t: "problem", x, k: b64uKurz(k), i, adr: meineAdresse, n: meinName || "" }), ADMIN_CODEC_FEST, "BVP4");
-}
-async function problemFuerAdmin(text, w) {
-  if (!w || !w.zugang || !w.ws) return null;
-  const pin = WS_FEST;
-  if (pin !== w.ws) return null;
-  const block = vonB64u(w.zugang), daten = block.subarray(0, 215);
-  if (block.length !== 279 || !daten.subarray(4).some((x) => x)) return null;
-  const ws = await crypto.subtle.importKey("raw", vonB64u(w.ws), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-  const te = new TextEncoder(), pruef = new Uint8Array(5 + 215); pruef.set(te.encode("OKAZ1"), 0); pruef.set(daten, 5);
-  if (!(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, ws, block.subarray(215), pruef))) return null;
-  const k = crypto.getRandomValues(new Uint8Array(32)), i = hex(crypto.getRandomValues(new Uint8Array(8)));
-  const L = lies("problem_antwort", {}); L[i] = b64uKurz(k);
-  schreib("problem_antwort", Object.fromEntries(Object.entries(L).slice(-20)));
-  return problemVerschluesseln(JSON.stringify({ x: text, k: b64uKurz(k), i }), b64uKurz(daten.subarray(69, 134)), "BVP2");
 }
 async function antwortenOeffnen(liste) {
   for (const h of liste) {

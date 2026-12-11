@@ -1,14 +1,6 @@
 (function () {
   "use strict";
   let x0 = 0, y0 = 0;
-  const kannScrollen = (e, dy) => {
-    if (e.tagName === "TEXTAREA" || e.tagName === "SELECT") return e.scrollHeight > e.clientHeight + 1 && !((dy > 0 && e.scrollTop <= 0) || (dy < 0 && e.scrollTop + e.clientHeight >= e.scrollHeight - 1));
-    const o = getComputedStyle(e).overflowY;
-    if (o !== "auto" && o !== "scroll") return false;
-    if (e.scrollHeight <= e.clientHeight + 1) return false;
-    const oben = e.scrollTop <= 0, unten = e.scrollTop + e.clientHeight >= e.scrollHeight - 1;
-    return !((dy > 0 && oben) || (dy < 0 && unten));
-  };
   const istOverlay = (e) => {
     const st = getComputedStyle(e);
     if (st.position !== "fixed") return false;

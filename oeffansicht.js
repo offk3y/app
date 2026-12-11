@@ -276,7 +276,6 @@
     if (mein) w[meineAdresse] = mein; else delete w[meineAdresse];
     return Object.keys(w).map((a) => ({ a, em: w[a], t: a === meineAdresse ? ((e.rxT || {})[a] || 0) : ((e.rxwt || {})[a] || 0) }));
   }
-  function gspZahl(e) { const z = oeffZahlen(e); return REAKTIONEN.reduce((s, em) => s + (z[em] || 0), 0) + gspKomm(e).length; }
   function plusZeile(e) {
     const b = el("button", "og-zeile"); b.type = "button"; b.setAttribute("aria-label", "Reaktionen und Kommentare");
     b.appendChild(el("i", "og-kreuz"));
