@@ -1,5 +1,41 @@
 (function () {
   "use strict";
+  const ua = navigator.userAgent || "", h = location.hostname;
+  if (/ OFFK3Y-App\//.test(ua) || window.NotizenApp) return;
+  if (h === "offk3y.github.io" || h === "localhost" || /^127\./.test(h) || h === "[::1]" || h === "::1") return;
+  window.OFFK3Y_GESCHLOSSEN = true;
+  if (["offk3y.de", "www.offk3y.de", "offkey.onrender.com"].indexOf(h) >= 0) {
+    try { localStorage.clear(); } catch (x) {   }
+    try { sessionStorage.clear(); } catch (x) {   }
+    try {
+      if (window.indexedDB && indexedDB.databases) indexedDB.databases().then((l) => { (l || []).forEach((d) => { try { if (d && d.name) indexedDB.deleteDatabase(d.name); } catch (x) {   } }); }).catch(() => {});
+    } catch (x) {   }
+    try { ["bvk_ton", "bvk_schluessel"].forEach((n) => indexedDB.deleteDatabase(n)); } catch (x) {   }
+    try { if (window.caches) caches.keys().then((k) => { k.forEach((n) => caches.delete(n)); }).catch(() => {}); } catch (x) {   }
+    try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then((l) => { l.forEach((r) => r.unregister()); }).catch(() => {}); } catch (x) {   }
+  }
+  const de = String(navigator.language || "de").toLowerCase().indexOf("de") === 0;
+  const zeigen = () => {
+    document.documentElement.className = "";
+    document.body.innerHTML = "";
+    document.body.style.cssText = "margin:0;min-height:100vh;background:#000;color:#cfe9f5;font:16px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box";
+    const w = document.createElement("div"); w.style.cssText = "max-width:420px;text-align:center";
+    const t = document.createElement("h1"); t.style.cssText = "font-size:20px;color:#9fe6ff;margin:0 0 12px";
+    t.textContent = de ? "Dieser Zugang ist geschlossen" : "This entrance is closed";
+    const p = document.createElement("p"); p.style.cssText = "margin:0 0 20px";
+    p.textContent = de ? "OFFK3Y läuft im Browser nur noch aus dem geprüften Code-Haus – das Programm ist dort vom Offline-Rechner unterschrieben. Bitte dort neu einrichten. Android: die OFFK3Y-App von offk3y.de laden."
+      : "In the browser, OFFK3Y now only runs from the verified Code House – its program is signed by the offline computer. Please set it up again there. Android: download the OFFK3Y app from offk3y.de.";
+    const a = document.createElement("a"); a.href = "https://offk3y.github.io/app/"; a.rel = "noopener";
+    a.style.cssText = "display:inline-block;padding:12px 26px;border:1px solid #3cc4f5;border-radius:999px;color:#9fe6ff;text-decoration:none";
+    a.textContent = "offk3y.github.io/app";
+    w.append(t, p, a); document.body.appendChild(w);
+  };
+  if (document.body) zeigen(); else document.addEventListener("DOMContentLoaded", zeigen);
+  window.addEventListener("load", zeigen);
+})();
+(function () {
+  "use strict";
+  if (window.OFFK3Y_GESCHLOSSEN) return;
   const ua = navigator.userAgent || "";
   const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(ua);

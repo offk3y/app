@@ -277,11 +277,12 @@
   }
   function zeichnen() {
     const s = stand || {}, G = s.geraete || [], offenP = probleme.filter((x) => !x.erledigt);
-    const rueck = s.rueck_offen ? '<span class="ow-rot">' + s.rueck_offen + " Ereignisse warten auf den Rückfilm</span>" : '<span class="ow-ok">Rückfilm gelesen ✓</span>';
+    const rueck = s.rueck_offen ? '<span class="ow-rot">' + esc(s.rueck_offen) + " Ereignisse warten auf den Rückfilm</span>" : '<span class="ow-ok">Rückfilm gelesen ✓</span>';
     let h = '<div id="ow-meldung" class="ow-meldung"></div>' +
       '<div class="ow-zeile"><b>Tagespaket heute</b> ' + (s.paket_heute ? '<span class="ow-ok">da ✓</span>' : '<span class="ow-rot">fehlt</span>') +
       (s.vorrat_bis ? ' <span class="ow-leise">· Vorrat bis ' + esc(s.vorrat_bis) + "</span>" : "") + "<br>" + rueck +
-      (s.rueck_zuletzt ? ' <span class="ow-leise">· zuletzt quittiert ' + wann(s.rueck_zuletzt) + "</span>" : "") + "</div>";
+      (s.rueck_zuletzt ? ' <span class="ow-leise">· zuletzt quittiert ' + wann(s.rueck_zuletzt) + "</span>" : "") +
+      (s.srv_fp ? '<br><span class="ow-leise">Server-Schlüssel (Rückfilm) ' + esc(s.srv_fp) + " – muss zur Werkstatt passen</span>" : "") + "</div>";
     h += '<p class="ow-leise">Bestellungen, Support und Probleme liest und beantwortest du jetzt nur noch mit deinem Admin-OFFK3Y-Gerät (Chats BESTELLUNGEN, SUPPORT, PROBLEME). ' +
       "Hier gibt es nur noch Status und Sperren – alles andere machst du in der Offline-Werkstatt.</p>";
     const kaeufe = [];
@@ -315,10 +316,10 @@
     h += "<h3>Geräte (" + G.length + ")</h3>";
     for (const g of G) {
       const auf = offenG === g.g;
-      h += '<div class="ow-zeile" data-geraet="' + esc(g.g) + '"><span class="ow-nr">Gerät ' + nrGeraet(g.g) + "</span> " +
+      h += '<div class="ow-zeile" data-geraet="' + esc(g.g) + '"><span class="ow-nr">Gerät ' + esc(nrGeraet(g.g)) + "</span> " +
         (owName(g.g) ? '<b>' + esc(owName(g.g)) + "</b> " : "") +
         (g.gesperrt ? '<span class="ow-rot">gesperrt</span>' : g.k ? '<span class="ow-ok">mit OFFK3Y ' + esc(g.k) + "</span>" : '<span class="ow-leise">nicht verbunden</span>') +
-        '<br><span class="ow-leise">' + (g.bis ? "Laufzeit bis " + esc(g.bis) + (g.rest != null ? " (" + (g.rest < 0 ? "abgelaufen" : "noch " + g.rest + " Tage") + ")" : "") : "Laufzeit unbekannt") +
+        '<br><span class="ow-leise">' + (g.bis ? "Laufzeit bis " + esc(g.bis) + (g.rest != null ? " (" + (g.rest < 0 ? "abgelaufen" : "noch " + esc(g.rest) + " Tage") + ")" : "") : "Laufzeit unbekannt") +
         (g.akt ? " · aktiviert " + esc(g.akt) : " · noch nicht aktiviert") + (g.heute ? " · heute Tagescode ✓" : "") + "</span>" +
         (auf ? '<div class="ow-reihe">' + (g.gesperrt ? "" : '<button class="ow-knopf klein rot" data-tun="sperren" data-g="' + esc(g.g) + '" type="button">Sperren</button>') +
           '<button class="ow-knopf klein leise" data-tun="umbenennen" data-g="' + esc(g.g) + '" type="button">Umbenennen</button></div>' +

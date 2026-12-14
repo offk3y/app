@@ -39,11 +39,18 @@ function filmMass(teile, stufen) {
   }
   async function hex(b) { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((z) => z.toString(16).padStart(2, "0")).join(""); }
   function vonB64u(s) { const r = s.replace(/-/g, "+").replace(/_/g, "/"); const b = atob(r + "=".repeat((4 - r.length % 4) % 4)); const u = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) u[k] = b.charCodeAt(k); return u; }
+  async function fpAusFilm(roh) {
+    try {
+      if (!roh || roh.length < 77 || String.fromCharCode(roh[0], roh[1], roh[2], roh[3]) !== "BVR1") return "";
+      const h = (await hex(roh.slice(12, 77))).slice(0, 16).toUpperCase();
+      return h.slice(0, 4) + " " + h.slice(4, 8) + " " + h.slice(8, 12) + " " + h.slice(12, 16);
+    } catch (x) { return ""; }
+  }
   async function holen() {
     let r;
     try { r = await (await fetch("/api/tag/rueck", { cache: "no-store" })).json(); } catch (x) { document.getElementById("rueck-stand").textContent = "Server nicht erreichbar – nächster Versuch in 30 s"; return; }
     if (!r || !r.ok) { document.getElementById("rueck-stand").textContent = (r && r.fehler) || "Noch kein Rückfilm"; c.classList.add("leer"); teile = []; return; }
-    if (!r.anzahl) { document.getElementById("rueck-stand").textContent = "Nichts Neues für die Werkstatt ✓ (alles quittiert)"; c.classList.add("leer"); teile = []; nr = r.nr; kurz("nichts Neues ✓"); return; }
+    if (!r.anzahl) { document.getElementById("rueck-stand").textContent = "Nichts Neues für die Werkstatt ✓ (alles quittiert)" + (r.fp ? " · Server-Schlüssel " + String(r.fp) : ""); c.classList.add("leer"); teile = []; nr = r.nr; kurz("nichts Neues ✓"); return; }
     if (r.nr === nr && teile.length) return;
     nr = r.nr;
     const roh = vonB64u(r.b64), sha = await hex(roh), id = sha.slice(0, 4), st = [];
@@ -53,7 +60,8 @@ function filmMass(teile, stufen) {
     st.forEach((s, k) => teile.push("QRF." + id + "." + (k + 1) + "/" + n + "." + s));
     window.rueckTeile = teile;
     i = 0; c.classList.remove("leer"); aufklappen(); kurz("läuft · Nr. " + r.nr + " · " + r.anzahl + " Einträge");
-    document.getElementById("rueck-stand").textContent = "Nr. " + r.nr + " · " + r.anzahl + " Einträge · " + n + " Codes – der Offline-Laptop filmt das ab";
+    document.getElementById("rueck-stand").textContent = "Nr. " + r.nr + " · " + r.anzahl + " Einträge · " + n + " Codes – der Offline-Laptop filmt das ab" +
+      " · Server-Schlüssel " + (await fpAusFilm(roh) || String(r.fp || "?"));
     clearInterval(uhr); malen(); uhr = setInterval(malen, TAKT);
   }
   holen(); setInterval(holen, NEU_HOLEN_MS);

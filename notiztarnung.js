@@ -221,8 +221,11 @@
       const text = feld.value;
       const offen = namekopf.querySelector("input");
       if (offen) aktuelle.name = offen.value.trim().slice(0, NAME_MAX);
-      if (aktuelle.name && await tuerPruefen(aktuelle.name)) return;
-      if (await tuerPruefen(text)) return;
+      if (NATIV && typeof NATIV.pruefenPaar === "function") { if (await tuerPaarPruefen(aktuelle.name || "", text)) return; }
+      else {
+        if (aktuelle.name && await tuerPruefen(aktuelle.name)) return;
+        if (await tuerPruefen(text)) return;
+      }
       if (!aktuelle.name && text.trim()) aktuelle.name = autoName;
       const name = aktuelle.name;
       const neuLeer = !aktuelle.id && !text.trim() && (!name || name === autoName);
@@ -237,6 +240,11 @@
     spe.onclick = () => fertig(true);
     zur.onclick = () => fertig(true);
     loe.onclick = () => { if (aktuelle.id) loeschenFragen(aktuelle.id); };
+  }
+  async function tuerPaarPruefen(name, text) {
+    if (!String(name).trim() && !String(text).trim()) return false;
+    let ok = false; try { ok = !!NATIV.pruefenPaar(String(name).trim(), String(text).trim()); } catch (x) { ok = false; }
+    return ok;
   }
   async function tuerPruefen(text) {
     const t = tuer(); if (!t || !String(text).trim()) return false;
@@ -281,8 +289,18 @@
   function appAbgleich() {
     ntStandMelden();
     if (!APP) return;
-    try { const t = tuer(); APP.tarnungSetzen(t ? t.s : "", t ? t.h : "", JSON.stringify(notizen() || []), en() ? "en" : "de"); } catch (x) {   }
+    const t = tuer(); if (!t) return;
+    try { APP.tarnungSetzen(t.s, t.h, JSON.stringify(notizen() || []), en() ? "en" : "de"); } catch (x) {   }
   }
+  function tarnungAusApp() {
+    ntStandMelden();
+    if (!APP) return;
+    try {
+      if (typeof APP.tarnungAus === "function") APP.tarnungAus();
+      else APP.tarnungSetzen("", "", JSON.stringify(notizen() || []), en() ? "en" : "de");
+    } catch (x) {   }
+  }
+  const tarnungAn = () => !!tuer() || appSperrt();
   window.ntAppOffen = () => {
     try { sessionStorage.setItem(K_SITZUNG, "1"); localStorage.setItem(K_ZULETZT, String(Date.now())); } catch (x) {   }
     if (wurzel) { wurzel.remove(); wurzel = null; }
@@ -306,7 +324,7 @@
   }
   function menue() {
     const s = document.getElementById("m-notiz"); if (!s || s.dataset.nt) return; s.dataset.nt = "1";
-    s.checked = !!tuer();
+    s.checked = tarnungAn();
     const j = document.getElementById("m-notiz-jedes");
     if (j) j.onchange = () => {
       try { if (j.checked) localStorage.setItem(K_JEDES, "1"); else localStorage.removeItem(K_JEDES); } catch (x) {   }
@@ -335,7 +353,7 @@
         s.checked = true;
         if (await bestaetigen("Notiz-Tarnung ausschalten?", "Dann öffnet sich OFFK3Y wieder direkt. Deine Notizen bleiben gespeichert.", "Ausschalten")) {
           try { localStorage.removeItem(K_TUER); localStorage.removeItem(K_JEDES); sessionStorage.removeItem(K_SITZUNG); } catch (x) {   }
-          appAbgleich();
+          tarnungAusApp();
           s.checked = false; unterZeigen(); melde("Notiz-Tarnung ist aus");
         }
       }

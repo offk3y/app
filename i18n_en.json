@@ -1672,7 +1672,10 @@
   "Bitte im NEUEN Kurier zuerst „Meine Adresse kopieren“ tippen.": "Please first tap “Copy my address” in the NEW courier.",
   "Nach dem Einfügen im OFFK3Y-Gerät: Menü → Ich → „OFFK3Y-Kurier neu verbinden“ und den NEUEN Kurier verbinden. Erst dann erkennt er dein Gerät – und deine Kontakte bekommen den Umzug mit Geräte-Unterschrift.": "After pasting, on the OFFK3Y device: menu → Me → “Reconnect OFFK3Y courier” and connect the NEW courier. Only then does it recognise your device – and your contacts receive the move with the device signature.",
   "Brief mit Quanten-Schutz – kein passender Kontakt-Schlüssel": "Letter with quantum protection – no matching contact key",
-  "Quanten-Schutz nach dem Umzug neu gestartet": "Quantum protection restarted after moving"
+  "Quanten-Schutz nach dem Umzug neu gestartet": "Quantum protection restarted after moving",
+  "Kurier abgelaufen": "Courier expired",
+  "Dieser Kurier ist abgelaufen. Bitte hol dir den Kurier neu.": "This Courier has expired. Please get the Courier again.",
+  "Neu einrichten": "Set up again"
  },
  "muster": [
   {
