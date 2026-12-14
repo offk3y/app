@@ -1,4 +1,6 @@
+
 "use strict";
+if (window.OFFK3Y_GESCHLOSSEN) throw new Error("Zugang geschlossen – Kurier nur noch im Code-Haus");
 window.torNeuDarf = window.torNeuDarf || function (seitFehlerMs) {
   let l = []; try { l = JSON.parse(localStorage.getItem("bvk_tor_neu") || "[]").filter((t) => Date.now() - t < 600000); } catch (x) { l = []; }
   if (l.length >= 2 || seitFehlerMs < 90000) return false;
@@ -23,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.93.26.K";
+const FASSUNG = "V 1.94.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -235,6 +237,19 @@ async function tonAufraeumen() {
   } catch (x) {   }
 }
 async function medienSchluessel(roh, nutz) { return crypto.subtle.importKey("raw", roh, "AES-GCM", false, [nutz]); }
+const MEDIEN_MARKEN_MAX = 1000, MEDIEN_KOPIEN_MAX = 20;
+const medienMarken = {};
+function medienMarkeFuer(inhalt, k) {
+  try {
+    if (!inhalt || typeof inhalt !== "object" || typeof inhalt.r !== "string" || !k || !medienMarken[inhalt.r]) return inhalt;
+    const m = medienMarken[inhalt.r];
+    let t = m.an[k.adresse];
+    if (!t && m.liste.length) { t = m.liste.shift(); m.an[k.adresse] = t; }
+    if (!t) return inhalt;
+    const roh = new Uint8Array(80); roh.set(m.k, 0); roh.set(vonHex(t.t), 64);
+    return Object.assign({}, inhalt, { r: t.r, s: b64(roh) });
+  } catch (x) { return inhalt; }
+}
 async function medienAblegen(blob, n, stunden) {
   const roh = new Uint8Array(await blob.arrayBuffer());
   const k1 = crypto.getRandomValues(new Uint8Array(32)), k2 = crypto.getRandomValues(new Uint8Array(32));
@@ -243,21 +258,39 @@ async function medienAblegen(blob, n, stunden) {
   const innen = new Uint8Array(12 + c1.length); innen.set(v1); innen.set(c1, 12);
   const c2 = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: v2 }, await medienSchluessel(k2, "encrypt"), innen));
   const aussen = new Uint8Array(12 + c2.length); aussen.set(v2); aussen.set(c2, 12);
-  const a = await ruf("/api/medien/ablegen", { geheim, daten: b64(aussen), n, stunden });
-  if (!a || !a.ok || !/^[0-9a-f]{32}$/.test(a.id || "")) throw new Error((a && a.fehler) || "Ablage nicht möglich");
+  const daten = b64(aussen), liste = [];
+  let rest = Math.max(3, (Number(n) || 1) + 2), r0 = "";
+  for (let kopie = 0; rest > 0 && kopie < MEDIEN_KOPIEN_MAX; kopie++) {
+    const zahl = Math.min(MEDIEN_MARKEN_MAX, rest), marken = [], pruef = [];
+    for (let i = 0; i < zahl; i++) {
+      const t = crypto.getRandomValues(new Uint8Array(16));
+      marken.push(hex(t)); pruef.push(hex(new Uint8Array(await crypto.subtle.digest("SHA-256", t))).slice(0, 32));
+    }
+    const a = await ruf("/api/medien/ablegen", { geheim, daten, n: zahl, stunden, t: pruef });
+    if (!a || !a.ok || !/^[0-9a-f]{32}$/.test(a.id || "")) {
+      if (!kopie) throw new Error((a && a.fehler) || "Ablage nicht möglich");
+      break;
+    }
+    if (!kopie) r0 = a.id;
+    for (const t of marken) liste.push({ r: a.id, t });
+    rest -= zahl;
+  }
   const k = new Uint8Array(64); k.set(k1); k.set(k2, 32);
-  return { r: a.id, s: b64(k) };
+  const s0 = new Uint8Array(80); s0.set(k, 0); s0.set(vonHex(liste[0].t), 64);
+  medienMarken[r0] = { k, liste: liste.slice(1), an: {} };
+  const alt = Object.keys(medienMarken); for (let i = 0; i < alt.length - 50; i++) delete medienMarken[alt[i]];
+  return { r: r0, s: b64(s0) };
 }
 function medienEndgueltig(text) { const x = new Error(text); x.endgueltig = true; return x; }
 async function medienHolen(r, s, typ) {
   if (!/^[0-9a-f]{32}$/.test(r || "") || typeof s !== "string") throw medienEndgueltig("ungültig");
   let k; try { k = vonB64(s); } catch (x) { throw medienEndgueltig("ungültig"); }
-  if (k.length !== 64) throw medienEndgueltig("ungültig");
-  const a = await ruf("/api/medien/holen", { id: r });
+  if (k.length !== 64 && k.length !== 80) throw medienEndgueltig("ungültig");
+  const a = await ruf("/api/medien/holen", k.length === 80 ? { id: r, t: hex(k.slice(64, 80)) } : { id: r });
   if (!a || !a.ok || typeof a.daten !== "string") { if (a && (a.fehler === "weg" || a.fehler === "ungueltig")) throw medienEndgueltig("nicht mehr da"); throw new Error("Server antwortet nicht"); }
   try {
     const aussen = vonB64(a.daten);
-    const innen = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: aussen.slice(0, 12) }, await medienSchluessel(k.slice(32), "decrypt"), aussen.slice(12)));
+    const innen = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: aussen.slice(0, 12) }, await medienSchluessel(k.slice(32, 64), "decrypt"), aussen.slice(12)));
     const roh = await crypto.subtle.decrypt({ name: "AES-GCM", iv: innen.slice(0, 12) }, await medienSchluessel(k.slice(0, 32), "decrypt"), innen.slice(12));
     return new Blob([roh], { type: typ || "application/octet-stream" });
   } catch (x) { throw medienEndgueltig("kaputt"); }
@@ -323,6 +356,7 @@ async function ausweisFallsNoetig() {
     meineAdresse = hex(await crypto.subtle.digest("SHA-256", vonHex(geheim))).slice(0, 32);
     schreib("geheim", geheim);
     schreib("adresse", meineAdresse);
+    schreib("gen", GEN_AKTUELL);
   }
   const gespeichert = lies("paar", null);
   for (let versuch = 0; versuch < 3; versuch++) {
@@ -378,6 +412,44 @@ function sperrSchirm(an) {
   document.body.appendChild(d);
 }
 if (lies("zugang_gesperrt", false) === true) sperrSchirm(true);
+const GEN_AKTUELL = 1;
+let genLaeuft = false;
+async function generationPruefen() {
+  if (genLaeuft || !meineAdresse || !/^[0-9a-f]{32}$/.test(String(meineAdresse))) return;
+  if ((Number(lies("gen", 0)) || 0) >= GEN_AKTUELL) return;
+  if (window.tresor && window.tresor.zu()) return;
+  genLaeuft = true;
+  try {
+    const r = await fetch(serverBasis() + "/api/neu1", { cache: "no-store" });
+    if (!r || !r.ok) return;
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length < 10 + 64) return;
+    const d = b.subarray(0, b.length - 64), n = d[8] * 256 + d[9];
+    if (d.length !== 10 + 16 * n || !(await wsPruefen("OKNEU1", d, b.subarray(b.length - 64)))) return;
+    for (let i = 0; i < n; i++) if (hex(d.subarray(10 + 16 * i, 26 + 16 * i)) === meineAdresse) { schreib("gen", GEN_AKTUELL); return; }
+    abgelaufenSchirm();
+  } catch (x) {   } finally { genLaeuft = false; }
+}
+function kurierDatenLoeschen() {
+  try { Object.keys(localStorage).filter((k) => k.startsWith("bvk_")).forEach((k) => localStorage.removeItem(k)); } catch (x) {   }
+  for (const db of ["bvk_ton", "bvk_schluessel"]) { try { indexedDB.deleteDatabase(db); } catch (x) {   } }
+  try { sessionStorage.clear(); } catch (x) {   }
+  setTimeout(() => location.reload(), 300);
+}
+function abgelaufenSchirm() {
+  if (document.getElementById("gen-schirm")) return;
+  const d = document.createElement("div");
+  d.id = "gen-schirm"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
+  d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;" +
+    "padding:32px;background:#05080d;color:#e8f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center";
+  const h = document.createElement("h2"); h.textContent = "Kurier abgelaufen"; h.style.cssText = "margin:0;color:#ff5a5a;font-weight:400;letter-spacing:.04em";
+  const p = document.createElement("p"); p.textContent = "Dieser Kurier ist abgelaufen. Bitte hol dir den Kurier neu."; p.style.cssText = "margin:0;max-width:320px";
+  const k = document.createElement("button"); k.type = "button"; k.textContent = "Neu einrichten";
+  k.style.cssText = "padding:12px 26px;border:1px solid #ff5a5a;border-radius:999px;background:none;color:#ff8a8a;font:inherit;cursor:pointer";
+  k.onclick = () => { k.disabled = true; kurierDatenLoeschen(); };
+  d.append(h, p, k);
+  document.body.appendChild(d);
+}
 function speicherHaengt() {
   const d = document.createElement("div");
   d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:32px;" +
@@ -723,6 +795,7 @@ async function paketBauen(k, art, inhalt, gruppe, mid) {
   const schluessel = rid ? await schluesselAusRoh3(a, b, ephRoh, rid, meinOeffentlich, k.pub, pqP) : p2 ? await schluesselAusRoh2(a, b, ephRoh, meinOeffentlich, k.pub, pqP) : await schluesselAusRoh(a, b);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const n = hex(crypto.getRandomValues(new Uint8Array(12)));
+  inhalt = medienMarkeFuer(inhalt, k);
   const daten = { v: meineAdresse, a: art, x: inhalt, n, z: Date.now(), k2: 1 };
   if (meinOeffentlich) { const r = await rotAktuell(); if (r) daten.r = r; }
   if (pqK && art !== "h" && await pqBereit()) {
@@ -869,10 +942,17 @@ async function pfHolen() {
     pfZahl = s.length;
     if (!s.length) { schreib("pf_letzt", heute); return []; }
     const post = []; let mehr = false;
-    for (let i = 0; i < s.length; i += 256) {
-      const teil = s.slice(i, i + 256), n = PF_STAPEL.find((x) => x >= teil.length) || 256;
-      for (let j = 0; teil.length < n; j++) teil.push(await pfAttrappe(i + j, heute));
-      for (let j = teil.length - 1; j > 0; j--) { const r = Math.floor(Math.random() * (j + 1)); const x = teil[j]; teil[j] = teil[r]; teil[r] = x; }
+    const zufall = (n) => { const r = new Uint32Array(1); crypto.getRandomValues(r); return r[0] % n; };
+    const mischen = (l) => { for (let j = l.length - 1; j > 0; j--) { const r = zufall(j + 1); const x = l[j]; l[j] = l[r]; l[r] = x; } return l; };
+    mischen(s);
+    const teile = [];
+    for (let i = 0; i < s.length;) { const g = 4 + zufall(9); teile.push(s.slice(i, i + g)); i += g; }
+    let att = 0;
+    for (let ti = 0; ti < teile.length; ti++) {
+      if (ti) await new Promise((ok) => setTimeout(ok, 400 + zufall(2600)));
+      const teil = teile[ti], dazu = 2 + zufall(7);
+      for (let j = 0; j < dazu; j++) teil.push(await pfAttrappe(att++, heute));
+      mischen(teil);
       const ab = window.AbortController ? new AbortController() : null, uhr = ab ? setTimeout(() => ab.abort(), 60000) : null, t0 = Date.now();
       let antw = null;
       try {
@@ -1745,7 +1825,7 @@ function geraetKontakte() {
     const c = String((gc[k.adresse] && gc[k.adresse].c) || "");
     const t = c && offcodeTeile(c);
     if (t && t.adr === k.adresse) aus.push(Object.assign({ a: k.adresse, c, n: k.name }, k.alt && k.alt.length ? { w: k.alt.slice(-5) } : {},
-      gaus[k.adresse] ? { ga: gaus[k.adresse] } : {}));
+      gaus[k.adresse] ? { ga: gaus[k.adresse] } : {}, typeof k.tb === "string" ? { tb: k.tb } : {}));
   }
   return aus;
 }
@@ -1773,7 +1853,7 @@ function journalErfassen() {
   }
   for (const w of Object.keys(j.c)) if (!proChat.has(w)) delete j.c[w];
   const kA = new Set();
-  for (const k of geraetKontakte()) { kA.add(k.a); const h = kurzHash(k.c + "|" + k.n + "|" + (k.w || []).join(",") + "|" + (k.ga || "")); if (!j.k[k.a] || j.k[k.a][0] !== h) j.k[k.a] = [h, ++j.s]; }
+  for (const k of geraetKontakte()) { kA.add(k.a); const h = kurzHash(k.c + "|" + k.n + "|" + (k.w || []).join(",") + "|" + (k.ga || "") + "|" + (k.tb || "")); if (!j.k[k.a] || j.k[k.a][0] !== h) j.k[k.a] = [h, ++j.s]; }
   for (const a of Object.keys(j.k)) if (!kA.has(a)) delete j.k[a];
   { const h = kurzHash(JSON.stringify([...zuListe].sort())); if (!j.z || j.z[0] !== h) j.z = [h, ++j.s]; }
   { const h = kurzHash(JSON.stringify(briefKontakte())); if (!j.sb || j.sb[0] !== h) j.sb = [h, ++j.s]; }
@@ -1817,7 +1897,7 @@ function deltaBauen(platz) {
       if (p.z) teil = ["z", [...zuListe].sort()];
       else if (p.sb) teil = ["sb", briefKontakte()];
       else if (p.og) teil = ["og", ohneGeraetListe()];
-      else if (p.k) { const k = kont.get(p.k); if (k) teil = ["k", Object.assign({ c: k.c, n: k.n }, k.w ? { w: k.w } : {}, k.ga ? { ga: k.ga } : {})]; }
+      else if (p.k) { const k = kont.get(p.k); if (k) teil = ["k", Object.assign({ c: k.c, n: k.n }, k.w ? { w: k.w } : {}, k.ga ? { ga: k.ga } : {}, k.tb ? { tb: k.tb } : {})]; }
       else if (p.p) { const e = beitr.get(p.p), b = e ? e.code.split("|")[0] : ""; if (e && e.von !== "ich") teil = b.length > BEITRAG_GROSS ? ["op", beitragPlatzhalter(e)] : ["o", b]; }
       else if (p.px) teil = ["ox", p.px];
       else if (chats.has(p.w)) { if (p.weg) teil = ["x", p.i]; else { const e = texte.get(p.w + " " + p.i); if (e) teil = ["n", fuerGeraetKurz(e)]; } }
@@ -2172,8 +2252,8 @@ async function verloreneEmpfaenger(adressen) {
     const roh = a && a.ok && a.stand && typeof a.stand === "object" ? a.stand : null;
     let st = null;
     if (roh) { st = {}; for (const x of adressen) { const w = roh[await empfHash(x)]; if (w) st[x] = w; } }
-    const s = new Set(st ? adressen.filter((x) => st[x] === "v") : []);
-    letzteAbgelaufen = new Set(st ? adressen.filter((x) => st[x] === "a") : []);
+    const s = new Set();
+    letzteAbgelaufen = new Set();
     for (const x of letzteAbgelaufen) s.add(x);
     try {
       const bek = lies("verloren_bekannt", {});
@@ -2184,8 +2264,8 @@ async function verloreneEmpfaenger(adressen) {
       schreib("verloren_bekannt", bek);
     } catch (y) {   }
     s.ohne = new Set(st ? adressen.filter((x) => !st[x]) : []);
-    s.eigenAbgelaufen = !!(a && a.ok && a.eigen_abgelaufen === true);
-    s.eigenBis = a && typeof a.eigen_bis === "string" && a.eigen_bis ? a.eigen_bis : null;
+    s.eigenAbgelaufen = false;
+    s.eigenBis = null;
     return s;
   } catch (x) { return leer; }
 }
@@ -2350,7 +2430,7 @@ function vonB64u(s) {
 }
 function beideAufnehmen(text) {
   let b;
-  try { b = vonB64u(text.slice(PRAEFIX_BEIDE.length)); } catch (x) { scanText("Dieser Code ist beschädigt", "fehler"); return; }
+  try { b = vonB64u(String(text).split("|")[0].slice(PRAEFIX_BEIDE.length)); } catch (x) { scanText("Dieser Code ist beschädigt", "fehler"); return; }
   if (b.length < 2 || b[0] !== 2) { scanText("Dieser Code stammt aus einer anderen Version – bitte beide Apps aktualisieren.", "fehler"); return; }
   const n = b[1], ohne = 2 + n + 130, mit = ohne + 81;
   if (b.length === ohne) { scanText("Dieser Code gehört noch zu keinem OFFK3Y-Kurier. Der andere muss zuerst sein OFFK3Y-Gerät mit seinem OFFK3Y verbinden.", "fehler"); return; }
@@ -5159,7 +5239,7 @@ async function postHolen(stumm) {
   try {
     const a = await ruf("/api/abholen", { geheim });
     if (a && a.loeschen) { await kurierLoeschBefehl(a.loeschen); return; }
-    if (a && a.ok) sperrSchirm(!!a.gesperrt);
+    if (a && a.ok) sperrSchirm(!!a.gesperrt && await eigeneSperreBelegt(a));
     if (a && a.gesperrt) return;
     let warte = lies("warte_post", []).filter((w) => w && typeof w.code === "string" && Date.now() - (w.t || 0) < GESEHEN_MS);
     let pfPost = [];
@@ -5859,6 +5939,8 @@ if ("serviceWorker" in navigator) {
     introFertig = new Promise((r) => window.willkommen(r));
   }
   await ausweisFallsNoetig();
+  generationPruefen();
+  setInterval(generationPruefen, 3 * 3600000);
   speichern();
   chatListeZeigen();
   kontakteZeigen();
@@ -7313,7 +7395,7 @@ var koppelnAn = false;
 function meinOffline() { const c = lies("mein_offline", ""); return typeof c === "string" && c.startsWith(PRAEFIX_BEIDE) ? c : ""; }
 function offcodeTeile(text) {
   try {
-    const b = vonB64u(String(text).slice(PRAEFIX_BEIDE.length));
+    const b = vonB64u(String(text).split("|")[0].slice(PRAEFIX_BEIDE.length));
     if (b.length < 2 || b[0] !== 2) return null;
     const n = b[1], ohne = 2 + n + 130, mit = ohne + 81;
     if (b.length !== mit && b.length !== ohne) return null;
@@ -7327,7 +7409,7 @@ function qrSymbol() { return symbolSvg(["M3.5 3.5h6.5v6.5H3.5z", "M14 3.5h6.5v6.
 async function geraetCodePasst(text) {
   let passt = false;
   try {
-    const b = vonB64u(text.slice(PRAEFIX_BEIDE.length)), n = b[1];
+    const b = vonB64u(String(text).split("|")[0].slice(PRAEFIX_BEIDE.length)), n = b[1];
     const enc = b.slice(2 + n, 2 + n + 65), sig = b.slice(2 + n + 65, 2 + n + 130);
     const roh = new Uint8Array(4 + 130); roh.set(new TextEncoder().encode("QRKG"), 0); roh.set(enc, 4); roh.set(sig, 69);
     const gid = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", roh)).slice(0, 8));
@@ -7368,7 +7450,8 @@ async function koppeln(text) {
 function meinOfflineSetzen(c) {
   const alt = meinOffline();
   schreib("mein_offline", c);
-  if (c !== alt) huelleGeraetWeg();
+  const basis = (x) => String(x || "").split("|")[0];
+  if (basis(c) !== basis(alt)) huelleGeraetWeg();
   if (c && c !== alt) geraetKontaktVerteilen();
 }
 async function geraetCodeUebernehmen(code, adr) {
@@ -7732,12 +7815,18 @@ function filmAbspielen(teile) {
   clearInterval(updateUhr); malen(); updateUhr = setInterval(malen, 1000 / UPDATE_FPS);
   window.updateTeile = teile;
 }
+function journalWeiter() {
+  const j = journalErfassen();
+  j.s = (Number(j.s) || 0) + 1;
+  schreib("geraet_journal", j);
+  return j;
+}
 async function geraetStandFilm(alles) {
   if (!meinOffline()) { hinweisFenster("Kein OFFK3Y-Gerät", "Dieses OFFK3Y kennt dein OFFK3Y-Gerät noch nicht. Erst verbinden: Kontakte → +.", "info"); return; }
-  const j = journalErfassen(), st = lies("geraet_stand", { a: -1, o: 0 });
+  const j = journalWeiter(), st = lies("geraet_stand", { a: -1, o: 0 });
   const nurNeu = !alles && st.a >= 0 && st.a >= j.b && typeof st.t === "number" && Date.now() - st.t < QRYPTO_MS;
   if (nurNeu) { const d = deltaBauen(STAND_MAX); if (d) { await standFilmZeigen({ j: d }, true); deltaGezeigt(d); return; } }
-  const o = { q: journalKennung(j), s: j.s, k: geraetKontakte().map((k) => Object.assign({ c: k.c, n: k.n }, k.w ? { w: k.w } : {}, k.ga ? { ga: k.ga } : {})), c: [] };
+  const o = { q: journalKennung(j), s: j.s, k: geraetKontakte().map((k) => Object.assign({ c: k.c, n: k.n }, k.w ? { w: k.w } : {}, k.ga ? { ga: k.ga } : {}, k.tb ? { tb: k.tb } : {})), c: [] };
   o.z = [...zuListe].sort();
   { const sb = briefKontakte(); if (sb.length) o.sb = sb; }
   o.og = ohneGeraetListe();
@@ -7782,7 +7871,7 @@ async function standFilmZeigen(o, nurNeu, titel) {
 function updateFilmZu() { clearInterval(updateUhr); updateUhr = null; $("#update-voll").classList.add("weg"); }
 $("#b-kon-an-geraet").onclick = async () => {
   if (!meinOffline()) { hinweisFenster("Kein OFFK3Y-Gerät", "Dieses OFFK3Y kennt dein OFFK3Y-Gerät noch nicht. Erst verbinden: Kontakte → +.", "info"); return; }
-  const k = geraetKontakte().slice(0, 60).map((x) => Object.assign({ c: x.c, n: x.n }, x.w ? { w: x.w } : {}, x.ga ? { ga: x.ga } : {}));
+  const k = geraetKontakte().slice(0, 60).map((x) => Object.assign({ c: x.c, n: x.n }, x.w ? { w: x.w } : {}, x.ga ? { ga: x.ga } : {}, x.tb ? { tb: x.tb } : {}));
   if (!k.length) { hinweisFenster("Keine Kontakte mit OFFK3Y-Gerät", "Keiner deiner verbundenen Kontakte hat dir seinen OFFK3Y-Gerät-Code gegeben.", "info"); return; }
   await standFilmZeigen({ j: { k, u: 1 } }, true, "Kontakte an OFFK3Y-Gerät übergeben · " + k.length + (k.length === 1 ? " Kontakt" : " Kontakte"));
 };
@@ -7865,14 +7954,40 @@ async function meineGeraetGid() {
 async function werkstattNachrichtLesen(h) {
   try {
     const b = vonB64u(String(h.b || ""));
-    if (b.length < 27 + 64) return null;
+    if (b.length < 27 + 65 + 2 + 16 + 64 || !meinPaar) return null;
     const daten = b.subarray(0, b.length - 64), sig = b.subarray(b.length - 64);
-    const art = daten[0], ziel = hex(daten.subarray(1, 17)), ln = daten[25] << 8 | daten[26];
-    if (daten.length !== 27 + ln || !(await wsPruefen("OKWN1", daten, sig))) return null;
+    if (daten[25] !== 255 || daten[26] !== 255) return null;
+    const art = daten[0], ziel = hex(daten.subarray(1, 17));
+    const kopf = daten.subarray(0, 27), eph = daten.subarray(27, 92), n = daten[92] << 8 | daten[93];
+    if (daten.length !== 94 + n + 16 || !(await wsPruefen("OKWN2", daten, sig))) return null;
     const ich = art === 1 ? ziel === meineAdresse : art === 3 ? ziel.slice(0, 8) === String(meineAdresse).slice(0, 8)
       : art === 2 ? (await meineGeraetGid()) === ziel.slice(0, 16) && ziel.slice(0, 16) !== "" : false;
     if (!ich) return null;
-    return new TextDecoder().decode(daten.subarray(27));
+    const c = daten.subarray(94, 94 + n), mac = daten.subarray(94 + n, 110 + n);
+    const z = await crypto.subtle.deriveBits({ name: "ECDH", public: await pubEinlesen(hex(eph)) }, meinPaar.privateKey, 256);
+    const ikm = await crypto.subtle.importKey("raw", z, "HKDF", false, ["deriveBits"]);
+    const info = new Uint8Array(92); info.set(kopf, 0); info.set(eph, 27);
+    const k = new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: new TextEncoder().encode("OKWN2"), info }, ikm, 512));
+    const hm = (roh) => crypto.subtle.importKey("raw", roh, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const ke = await hm(k.slice(0, 32)), km = await hm(k.slice(32, 64)), te = new TextEncoder();
+    const pm = new Uint8Array(5 + 92 + 2 + n); pm.set(te.encode("WN2 m"), 0); pm.set(daten.subarray(0, 94 + n), 5);
+    const soll = new Uint8Array(await crypto.subtle.sign("HMAC", km, pm)).subarray(0, 16);
+    let diff = 0; for (let i = 0; i < 16; i++) diff |= soll[i] ^ mac[i];
+    if (diff) return null;
+    const mt = hex(daten.subarray(17, 25)), gesehen = lies("wn_gesehen", {}) || {}, hid = String(h.id);
+    if (Object.prototype.hasOwnProperty.call(gesehen, mt) && gesehen[mt] !== hid) return null;
+    if (!Object.prototype.hasOwnProperty.call(gesehen, mt)) {
+      gesehen[mt] = hid;
+      const k = Object.keys(gesehen); for (let i = 0; i < k.length - 500; i++) delete gesehen[k[i]];
+      schreib("wn_gesehen", gesehen);
+    }
+    const aus = new Uint8Array(n);
+    for (let i = 0, blk = 0; i < n; i += 32, blk++) {
+      const e = new Uint8Array(9); e.set(te.encode("WN2 s"), 0); e[5] = blk >>> 24; e[6] = (blk >>> 16) & 255; e[7] = (blk >>> 8) & 255; e[8] = blk & 255;
+      const st = new Uint8Array(await crypto.subtle.sign("HMAC", ke, e));
+      for (let j = 0; j < 32 && i + j < n; j++) aus[i + j] = c[i + j] ^ st[j];
+    }
+    return new TextDecoder().decode(aus);
   } catch (x) { return null; }
 }
 const HINWEIS_OK = Symbol("hinweisOk");
@@ -7951,7 +8066,7 @@ function adresseUmziehen(alt, neu, npub) {
   try {
     const gc = lies("geraet_codes", {});
     if (gc[neu] || gc[alt]) {
-      const e = gc[neu] || gc[alt], b = vonB64u(String(e.c).slice(PRAEFIX_BEIDE.length)), n = b[1], ohne = 2 + n + 130;
+      const e = gc[neu] || gc[alt], b = vonB64u(String(e.c).split("|")[0].slice(PRAEFIX_BEIDE.length)), n = b[1], ohne = 2 + n + 130;
       if (npub && /^04[0-9a-f]{128}$/.test(npub) && b.length >= ohne) {
         const r = new Uint8Array(ohne + 81); r.set(b.slice(0, ohne)); r.set(vonHex(neu), ohne); r.set(vonHex(npub), ohne + 16);
         gc[neu] = { c: PRAEFIX_BEIDE + b64uKurz(r), t: Date.now() };
@@ -8014,6 +8129,35 @@ async function zuAusBloecken(a) {
     } catch (x) {   }
   }
   return h;
+}
+async function eigeneSperreBelegt(a) {
+  try {
+    const ich = String(meineAdresse || "");
+    if (!/^[0-9a-f]{32}$/.test(ich) || !a) return false;
+    const soll = [hex(await umzugSha("OFFK3Y-Z1|a:" + ich)).slice(0, 24), hex(await umzugSha("OFFK3Y-Z1|k:" + ich.slice(0, 8))).slice(0, 24)];
+    let zeit = 0, drin = false;
+    const b = vonB64u(String(a.zu_b || ""));
+    if (b.length >= 10 + 64) {
+      const d = b.subarray(0, b.length - 64), n = d[8] * 256 + d[9];
+      if (d.length === 10 + 12 * n && await wsPruefen("OKZU1", d, b.subarray(b.length - 64))) {
+        const z = (d[0] * 16777216 + d[1] * 65536 + d[2] * 256 + d[3]) * 4294967296 + (d[4] * 16777216 + d[5] * 65536 + d[6] * 256 + d[7]);
+        if (z >= Number(lies("zu_stand", 0) || 0)) {
+          zeit = z;
+          for (let i = 0; i < n; i++) if (soll.indexOf(hex(d.subarray(10 + 12 * i, 22 + 12 * i))) >= 0) drin = true;
+        }
+      }
+    }
+    for (const x of Array.isArray(a.zu_a) ? a.zu_a.slice(-100) : []) {
+      if (drin) break;
+      try {
+        const bb = String((x && x.b) || ""), sg = String((x && x.s) || "");
+        if (!(await ecdsaOk(ADMIN_CODEC_SIG_FEST, sg, "OKSP1|" + bb))) continue;
+        const d = JSON.parse(bb);
+        if (d.art === "kurier" && String(d.ziel || "").toLowerCase() === "k:" + ich && Number(d.t) > zeit) drin = true;
+      } catch (y) {   }
+    }
+    return drin;
+  } catch (x) { return false; }
 }
 async function umzugZuListe(hashes) {
   const h = new Set(hashes.filter((x) => typeof x === "string" && /^[0-9a-f]{24}$/.test(x))), aus = [];
@@ -8101,7 +8245,11 @@ async function umzuegePruefen() {
     if (!k || !/^[0-9a-f]{32}$/.test(neu) || neu === meineAdresse) continue;
     if (!(await umzugBewiesen(alt, w))) { umzugUnbewiesen(k, neu); continue; }
     const name = await umzugUebernehmen(k, alt, neu, npub);
-    if (name) namen.push(name);
+    if (name) {
+      namen.push(name);
+      const nk = kontakte.find((c) => c.adresse === neu);
+      if (nk && typeof w.b === "string" && w.b.length < 400) nk.tb = w.b;
+    }
   }
   if (!namen.length) return;
   warteNochmal = true;

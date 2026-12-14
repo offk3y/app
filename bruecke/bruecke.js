@@ -141,13 +141,13 @@ async function uebertragen() {
     merk("letztes", { wann: Date.now(), tag: a.tag, umschlaege: a.umschlaege, neu: a.neue_register, freigaben: a.freigaben || 0, id: offen.id });
     if (offen.sha) merk("gesendet_sha", offen.sha);
     letztesZeigen();
-    stand("<b>Tagespaket beim Kurier-Server ✓</b> · Tag " + a.tag + " · " + a.umschlaege + " Umschläge · " + a.neue_register + " neue Handys" + (a.freigaben ? " · " + a.freigaben + " Freigaben" : ""), "ok");
+    stand("<b>Tagespaket beim Kurier-Server ✓</b> · Tag " + esc(a.tag) + " · " + esc(a.umschlaege) + " Umschläge · " + esc(a.neue_register) + " neue Handys" + (a.freigaben ? " · " + esc(a.freigaben) + " Freigaben" : ""), "ok");
   } else stand("<b>Kurier-Server lehnt ab:</b> " + esc(a.fehler || "?"), "fehler");
   offen = null;
 }
 function letztesZeigen() {
   const l = lies("letztes", null);
-  $("#letztes").innerHTML = l ? "Zuletzt übertragen: <b>" + new Date(l.wann).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr</b> · Tag " + l.tag + " · " + l.umschlaege + " Umschläge" : "Noch kein Tagespaket übertragen.";
+  $("#letztes").innerHTML = l ? "Zuletzt übertragen: <b>" + new Date(l.wann).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) + " Uhr</b> · Tag " + esc(l.tag) + " · " + esc(l.umschlaege) + " Umschläge" : "Noch kein Tagespaket übertragen.";
 }
 function waechter() {
   if (!dauerAn()) return;
