@@ -1675,7 +1675,21 @@
   "Quanten-Schutz nach dem Umzug neu gestartet": "Quantum protection restarted after moving",
   "Kurier abgelaufen": "Courier expired",
   "Dieser Kurier ist abgelaufen. Bitte hol dir den Kurier neu.": "This Courier has expired. Please get the Courier again.",
-  "Neu einrichten": "Set up again"
+  "Neu einrichten": "Set up again",
+  "OFFK3Y zieht um": "OFFK3Y is moving",
+  "Wie von C3O angekündigt, wird OFFK3Y jetzt noch sicherer: Alle wichtigen Schlüssel liegen ab sofort auf einem Rechner, der nie mit dem Internet verbunden ist.": "As announced by C3O, OFFK3Y is becoming even more secure: from now on, all important keys are kept on a computer that is never connected to the internet.",
+  "Jede Unterschrift und jeder Befehl kommt nur noch von dort. Unser Server ist nur noch der Briefträger – er kann nichts lesen und nichts fälschen.": "Every signature and every command comes only from there. Our server is just the mail carrier – it can't read anything and can't fake anything.",
+  "Diese App wird dafür nicht mehr gebraucht. So geht es weiter:": "This app is no longer needed. Here's how to continue:",
+  "1. Im Browser offk3y.de öffnen und die neue App laden.": "1. Open offk3y.de in your browser and download the new app.",
+  "2. Installieren und die neue „Notizen“ öffnen – dort schlägt dir OFFK3Y direkt C3O als Kontakt vor. C3O verbindet euch dann wieder miteinander.": "2. Install it and open the new “Notizen” – OFFK3Y will suggest C3O as a contact right away. C3O will then reconnect all of you.",
+  "3. Danach diese alte App löschen.": "3. Then delete this old app.",
+  "Echt ist die neue App nur mit diesem Fingerabdruck: C34B 57A0 CD8E 6EAA FE67 DECA 709B 3E1C": "The new app is genuine only with this fingerprint: C34B 57A0 CD8E 6EAA FE67 DECA 709B 3E1C",
+  "Alte Daten hier löschen": "Delete old data here",
+  "Dafür fängt jeder einmal neu an: Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y direkt C3O als Kontakt vor – C3O verbindet euch dann wieder miteinander.": "For this, everyone starts over once: your old courier will be deleted. Afterwards OFFK3Y will suggest C3O as a contact right away – C3O will then reconnect all of you.",
+  "Neu starten": "Start over",
+  "Dein erster Kontakt": "Your first contact",
+  "Nimm C3O als Kontakt auf – C3O verbindet dich danach wieder mit deinen Kontakten.": "Add C3O as a contact – C3O will then reconnect you with your contacts.",
+  "C3O hinzufügen": "Add C3O"
  },
  "muster": [
   {

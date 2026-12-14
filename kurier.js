@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.94.26.K";
+const FASSUNG = "V 1.95.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -436,19 +436,48 @@ function kurierDatenLoeschen() {
   try { sessionStorage.clear(); } catch (x) {   }
   setTimeout(() => location.reload(), 300);
 }
+const ALTE_APP_HOST = "offk3ylddw6oifisbesdaikm6er5a77moax5sgtz2ic3pueat7nrdhad.onion";
+const inAlterApp = () => location.hostname === ALTE_APP_HOST;
 function abgelaufenSchirm() {
   if (document.getElementById("gen-schirm")) return;
+  const alt = inAlterApp();
   const d = document.createElement("div");
   d.id = "gen-schirm"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
-  d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;" +
-    "padding:32px;background:#05080d;color:#e8f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center";
-  const h = document.createElement("h2"); h.textContent = "Kurier abgelaufen"; h.style.cssText = "margin:0;color:#ff5a5a;font-weight:400;letter-spacing:.04em";
-  const p = document.createElement("p"); p.textContent = "Dieser Kurier ist abgelaufen. Bitte hol dir den Kurier neu."; p.style.cssText = "margin:0;max-width:320px";
-  const k = document.createElement("button"); k.type = "button"; k.textContent = "Neu einrichten";
-  k.style.cssText = "padding:12px 26px;border:1px solid #ff5a5a;border-radius:999px;background:none;color:#ff8a8a;font:inherit;cursor:pointer";
+  d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;" +
+    "padding:28px 24px;background:#05080d;color:#e8f1ff;font:16px/1.5 system-ui,sans-serif;text-align:center";
+  const w = document.createElement("div"); w.style.cssText = "margin:auto;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px";
+  const satz = (t, css) => { const p = document.createElement("p"); p.textContent = t; p.style.cssText = "margin:0;" + (css || ""); return p; };
+  const h = document.createElement("h2"); h.textContent = "OFFK3Y zieht um"; h.style.cssText = "margin:0;color:#3cc4f5;font-weight:400;letter-spacing:.06em";
+  w.append(h,
+    satz("Wie von C3O angekündigt, wird OFFK3Y jetzt noch sicherer: Alle wichtigen Schlüssel liegen ab sofort auf einem Rechner, der nie mit dem Internet verbunden ist."),
+    satz("Jede Unterschrift und jeder Befehl kommt nur noch von dort. Unser Server ist nur noch der Briefträger – er kann nichts lesen und nichts fälschen."));
+  const k = document.createElement("button"); k.type = "button";
+  k.style.cssText = "padding:12px 26px;border:1px solid #3cc4f5;border-radius:999px;background:none;color:#8fdcff;font:inherit;cursor:pointer";
+  if (alt) {
+    w.append(satz("Diese App wird dafür nicht mehr gebraucht. So geht es weiter:"),
+      satz("1. Im Browser offk3y.de öffnen und die neue App laden.", "text-align:left;align-self:stretch"),
+      satz("2. Installieren und die neue „Notizen“ öffnen – dort schlägt dir OFFK3Y direkt C3O als Kontakt vor. C3O verbindet euch dann wieder miteinander.", "text-align:left;align-self:stretch"),
+      satz("3. Danach diese alte App löschen.", "text-align:left;align-self:stretch"),
+      satz("Echt ist die neue App nur mit diesem Fingerabdruck: C34B 57A0 CD8E 6EAA FE67 DECA 709B 3E1C", "font:12px/1.5 ui-monospace,monospace;color:#8fa3b8;user-select:text;-webkit-user-select:text"));
+    k.textContent = "Alte Daten hier löschen";
+  } else {
+    w.append(satz("Dafür fängt jeder einmal neu an: Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y direkt C3O als Kontakt vor – C3O verbindet euch dann wieder miteinander."));
+    k.textContent = "Neu starten";
+  }
   k.onclick = () => { k.disabled = true; kurierDatenLoeschen(); };
-  d.append(h, p, k);
+  w.append(k); d.appendChild(w);
   document.body.appendChild(d);
+}
+if (inAlterApp()) abgelaufenSchirm();
+const CEO_VORSCHLAG = "BVK1.6d01d73a1a7d29b2b628a8277049a916.%F0%9F%A7%8AC3O%F0%9F%A7%8A.0476b088a56fd395a70e9981060443a46e35c09f3945ab680b19fad3439bf8a5160bf8ce8676f816ed24ff09aaa99a0037cc044051285ed28ef461b433c151460c";
+let ceoGefragt = false;
+function ceoVorschlagen() {
+  if (!CEO_VORSCHLAG || ceoGefragt || inAlterApp() || !meineAdresse || !meinName) return;
+  const adr = CEO_VORSCHLAG.split(".")[1];
+  if (adr === meineAdresse || kontakte.some((x) => x.adresse === adr)) return;
+  ceoGefragt = true;
+  hinweisFenster("Dein erster Kontakt", "Nimm C3O als Kontakt auf – C3O verbindet dich danach wieder mit deinen Kontakten.", "info", "C3O hinzufügen",
+    () => { try { kontaktAusText(CEO_VORSCHLAG); } catch (x) {   } });
 }
 function speicherHaengt() {
   const d = document.createElement("div");
@@ -5978,6 +6007,7 @@ if ("serviceWorker" in navigator) {
   const nachDemStart = () => {
     setTimeout(() => { startFertig = true; }, 400);
     postStarten();
+    setTimeout(ceoVorschlagen, 2500);
   };
   const warm = (() => {
     const z = sitzungLesen();

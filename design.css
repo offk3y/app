@@ -1694,6 +1694,8 @@ html.kc-vorhang body > *:not(#ok2-grund):not(#kc-ebene):not(#ks-defs) { visibili
 #wk .wk-name { position: absolute; left: 18px; right: 18px; top: 50%; -webkit-transform: translateY(-50%); transform: translateY(-50%); display: grid; gap: 12px; padding: 22px 20px;
   background: rgba(4, 7, 10, .9); border: 1px solid var(--ok-linie); box-shadow: 0 0 40px rgba(60, 196, 245, .18); -webkit-animation: kf-auf .3s ease-out; animation: kf-auf .3s ease-out; -webkit-user-select: text; user-select: text; }
 #wk .wk-name.weg { display: none; }
+#wk.tippt .wk-flaeche { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#wk.tippt .wk-name { top: 8px; -webkit-transform: none; transform: none; margin-bottom: 16px; }
 #wk .wk-frage { font: 500 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ok-eis-hell); }
 #wk #wk-name { width: 100%; box-sizing: border-box; margin: 0; padding: 10px 2px; background: transparent; border: 0; border-bottom: 1px solid var(--ok-linie); border-radius: 0;
   color: var(--ok-weiss); font: 300 19px var(--ok-duenn); box-shadow: none; }

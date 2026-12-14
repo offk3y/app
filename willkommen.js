@@ -37,6 +37,11 @@
   const fl = wk.querySelector(".wk-flaeche"), cv = fl.querySelector("canvas"), symEl = fl.querySelector(".wk-sym"), vorlesen = fl.querySelector(".wk-vorlesen");
   const wortFeld = wk.querySelector("#wk-wort");
   const nameBox = fl.querySelector(".wk-name"), feld = wk.querySelector("#wk-name"), los = wk.querySelector("#wk-los"), tipp = wk.querySelector(".wk-tipp"), spring = wk.querySelector(".wk-spring");
+  nameBox.addEventListener("focusin", (e) => {
+    wk.classList.add("tippt");
+    const f = e.target; setTimeout(() => { try { f.scrollIntoView({ block: "center" }); } catch (x) {   } }, 300);
+  });
+  nameBox.addEventListener("focusout", () => { setTimeout(() => { if (!nameBox.contains(document.activeElement)) wk.classList.remove("tippt"); }, 150); });
   let schritt = 0, sperre = false, laeuft = false;
   const st = { wand: [], ziele: [], weg: [], symAb: 0 };
 
