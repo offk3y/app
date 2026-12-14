@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.95.26.K";
+const FASSUNG = "V 1.96.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -1135,10 +1135,7 @@ async function paketOeffnen(text, extra) {
       if (d.a === "h" && !extra && d.x && d.x.sf === 1) standAntworten(k);
       if ((d.tr === 1 || d.tr === 0) && extra && k.fremd) torFremdMerken(k.adresse, d.tr === 1);
       if (d.dw && !extra) wegNachholen(k, d.dw);
-      if (d.a === "u" && !extra && d.x && typeof d.x.a === "string") {
-        const x = d.x; setTimeout(() => { umzugVonKontakt(k, String(x.a), String(x.p || "")).catch(() => {   }); }, 0);
-        return { k, art: "huelle", kennung: "", zeit: 0 };
-      }
+      if (d.a === "u") return { k, art: "huelle", kennung: "", zeit: 0 };
       if (d.a === "h") return { k, art: "huelle", kennung: typeof d.n === "string" ? d.n : "", zeit: Number(d.z) || 0 };
       if (d.a === "i") return { k, art: "codecinfo", kennung: typeof d.n === "string" ? d.n : "", zeit: Number(d.z) || 0 };
       if (k.einseitig && !extra && d.a !== "c" && !d.g) { delete k.einseitig; schreib("kontakte", kontakte); }
@@ -1760,7 +1757,6 @@ function codeGefunden(text) {
   if (/^\s*([O0]K[36C]|ADM)([-\s]?[0-9A-Z]{4}){3,5}\s*$/i.test(text)) { kameraStop(); aufladenOeffnen(text.trim()); return; }
   if (text.startsWith(PRAEFIX_NACHRICHT)) { codeWeiterleiten(text); return; }
   if (text.startsWith("QRKW1.")) { weitergabeAuftrag(text); return; }
-  if (text.startsWith(MIT_PRAEFIX)) { mitnehmenEinlesen(text); return; }
   if (text.startsWith(PRAEFIX_BEIDE) && eigenerCode(text)) { koppeln(text); return; }
   if (text.startsWith(PRAEFIX_BEIDE)) { beideAufnehmen(text); return; }
   if (text.startsWith(PRAEFIX_ADRESSE)) { adresseAufnehmen(text); return; }
@@ -6563,99 +6559,7 @@ async function meinCodeSenden() {
 }
 $("#b-mein-senden").onclick = meinCodeSenden;
 
-const MIT_PRAEFIX = "MIT1.";
-async function mitnehmenAusgeben() {
-  const daten = { v: 1, alt: meineAdresse, altPub: meinOeffentlich, kontakte, nachrichten: speicherAn() ? nachrichten : [], gruppen, oeffentlich, karten: {} };
-  for (const n of ["geraet_kuerzel", "geraet_codes", "chat_zuletzt", "profilbilder", "gruppenbilder"]) daten.karten[n] = lies(n, {});
-  daten.ich = lies("profilbild_ich", null);
-  let roh = new TextEncoder().encode(JSON.stringify(daten));
-  if (typeof CompressionStream === "function") {
-    try { roh = new Uint8Array(await new Response(new Blob([roh]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()); } catch (x) {   }
-  }
-  if (roh.length > 3000000) throw new Error("zu groß");
-  const m = await medienAblegen(new Blob([roh]), 1, 2);
-  return MIT_PRAEFIX + m.r + "." + m.s;
-}
-function mitnehmenZeigen(code) {
-  const bild = codeBild(code, "In die App mitnehmen");
-  const w = document.createElement("div");
-  w.style.cssText = "position:fixed;inset:0;z-index:9800;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;overflow:auto";
-  if (bild) { bild.style.cssText = "width:min(86vw,420px);height:auto;border-radius:10px"; w.appendChild(bild); }
-  const p = document.createElement("p");
-  p.style.cssText = "margin:0;max-width:420px;color:#cfe9f5;font:15px/1.5 system-ui,sans-serif;text-align:center";
-  p.textContent = "Jetzt ein Bildschirmfoto machen. Dann in der App: Kontakte → + → „Aus Fotos“ → dieses Foto wählen. Der Code gilt 2 Stunden und nur einmal – danach das Foto löschen.";
-  const b = document.createElement("button"); b.type = "button"; b.textContent = "Fertig";
-  b.style.cssText = "padding:12px 28px;border:1px solid #3cc4f5;border-radius:999px;background:transparent;color:#9fe6ff;font:500 13px monospace;letter-spacing:.12em;text-transform:uppercase";
-  b.onclick = () => w.remove();
-  w.append(p, b); document.body.appendChild(w);
-}
-if (/[?&]mitnehmen=1\b/.test(location.search) && !window.NotizenApp) {
-  const los = () => {
-    if (!startFertig || !meineAdresse) { setTimeout(los, 800); return; }
-    hinweisFenster("Kontakte und Chats mitnehmen",
-      "Dieser Kurier legt deine Kontakte, Chats, Gruppen und Beiträge doppelt verschlüsselt für 2 Stunden beim Server ab und zeigt dazu einen Code. Die App liest ihn ein. Schlüssel, Fotos und Sprachnachrichten bleiben hier.",
-      "info", "Code zeigen", async () => {
-        try { mitnehmenZeigen(await mitnehmenAusgeben()); }
-        catch (x) { hinweisFenster("Mitnehmen ging nicht", "Fehler: " + ((x && x.message) || "unbekannt") + ". Bitte nochmal versuchen.", "fehler"); }
-      });
-  };
-  setTimeout(los, 1500);
-}
-async function mitnehmenEinlesen(text) {
-  try { kameraStop(); } catch (x) {   }
-  const t = text.trim().slice(MIT_PRAEFIX.length), i = t.indexOf(".");
-  const r = t.slice(0, i), s = t.slice(i + 1);
-  const benutzt = lies("mitnehmen_benutzt", []);
-  if (benutzt.includes(r)) { hinweisFenster("Schon übernommen", "Diesen Code hast du schon eingelesen.", "info"); return; }
-  let d;
-  try {
-    const blob = await medienHolen(r, s);
-    let roh = new Uint8Array(await blob.arrayBuffer());
-    if (roh[0] === 0x1f && roh[1] === 0x8b) roh = new Uint8Array(await new Response(new Blob([roh]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-    let json = new TextDecoder().decode(roh);
-    d = JSON.parse(json);
-    if (!d || d.v !== 1 || !/^[0-9a-f]{32}$/.test(d.alt || "") || !Array.isArray(d.kontakte)) throw new Error("ungültig");
-    if (d.alt !== meineAdresse) json = json.split(d.alt).join(meineAdresse);
-    if (/^04[0-9a-f]{128}$/.test(d.altPub || "") && d.altPub !== meinOeffentlich) json = json.split(d.altPub).join(meinOeffentlich);
-    d = JSON.parse(json);
-  } catch (x) {
-    hinweisFenster("Einlesen ging nicht", "Der Code ist abgelaufen, schon benutzt oder beschädigt. Im alten Kurier einen neuen Code erstellen.", "fehler");
-    return;
-  }
-  if (nachrichten.some((e) => !systemChat(e.wer)) || kontakte.length) {
-    hinweisFenster("Nicht übernommen", "Kontakte und Chats lassen sich nur in einen NEUEN Kurier mitnehmen (noch ohne Kontakte und Chats). Dieser hier wird schon benutzt.", "fehler");
-    return;
-  }
-  const n1 = (d.kontakte || []).length, n2 = (d.nachrichten || []).length;
-  if (!await bestaetigen("Kontakte und Chats übernehmen?", "Nur übernehmen, wenn DU diesen Code eben in deinem EIGENEN alten Kurier erstellt hast. " +
-      "Er enthält " + n1 + " Kontakte und " + n2 + " Nachrichten. Hat dir jemand diesen Code geschickt: Abbrechen!", "Übernehmen", undefined, "ok")) return;
-  let nk = 0, nn = 0, ng = 0, no = 0;
-  for (const k of d.kontakte) {
-    if (!k || !/^[0-9a-f]{32}$/.test(k.adresse || "") || k.adresse === meineAdresse || kontakte.some((c) => c.adresse === k.adresse)) continue;
-    delete k.pq;
-    kontakte.push(k); nk++;
-  }
-  kontakte.sort(nachNamen);
-  const ids = new Set(nachrichten.map((e) => e.id));
-  for (const e of d.nachrichten || []) if (e && e.id && !ids.has(e.id)) { nachrichten.push(e); ids.add(e.id); nn++; }
-  nachrichten.sort((a, b) => (a.t || 0) - (b.t || 0));
-  for (const g of d.gruppen || []) if (g && g.id && !gruppen.some((x) => x.id === g.id)) { gruppen.push(g); ng++; }
-  for (const o of d.oeffentlich || []) if (o && o.id && !oeffentlich.some((x) => x.id === o.id)) { oeffentlich.push(o); no++; }
-  for (const [n, karte] of Object.entries(d.karten || {})) {
-    if (["geraet_kuerzel", "geraet_codes", "chat_zuletzt", "profilbilder", "gruppenbilder"].indexOf(n) < 0 || !karte || typeof karte !== "object") continue;
-    const da = lies(n, {});
-    for (const [a, w] of Object.entries(karte)) if (!(a in da)) da[a] = w;
-    schreib(n, da);
-  }
-  if (d.ich && typeof d.ich === "object" && !lies("profilbild_ich", null)) schreib("profilbild_ich", d.ich);
-  for (const k of kontakte) { delete k.pbv; delete k.pbn; }
-  schreib("kontakte", kontakte); schreib("gruppen", gruppen); schreib("oeffentlich", oeffentlich); speichern();
-  schreib("mitnehmen_benutzt", benutzt.concat([r]).slice(-10)); schreib("pq_mit_weg", 1);
-  await hinweisFenster("Übernommen ✓", nk + " Kontakte, " + nn + " Nachrichten, " + ng + " Gruppen und " + no + " Beiträge sind jetzt hier. OFFK3Y lädt einmal neu. Das Bildschirmfoto mit dem Code jetzt löschen.", "ok");
-  location.reload();
-}
 function kontaktAusText(text) {
-  if (text.startsWith(MIT_PRAEFIX)) { mitnehmenEinlesen(text); return true; }
   if (text.startsWith(PRAEFIX_ADRESSE)) { kontaktFern = true; adresseAufnehmen(text); kontaktFern = false; return true; }
   if (text.startsWith(PRAEFIX_EINLADUNG)) { kontaktFern = true; einladungAufnehmen(text); kontaktFern = false; return true; }
   if (text.startsWith(PRAEFIX_BEIDE)) { kontaktFern = true; beideAufnehmen(text); kontaktFern = false; return true; }
@@ -9250,20 +9154,6 @@ function verbindenOffeneZeigen() {
   }
 }
 klopfFensterPruefen = ((alt) => function () { const w = alt.apply(this, arguments); try { verbindenOffeneZeigen(); } catch (x) {   } return w; })(klopfFensterPruefen);
-if (/[?&]umzug=1/.test(location.search)) {
-  try { history.replaceState(null, "", location.pathname); } catch (x) {   }
-  let gesagt = false; try { gesagt = localStorage.getItem("bvk_umzug_gesagt") === "1"; localStorage.setItem("bvk_umzug_gesagt", "1"); } catch (x) {   }
-  let imChat = false; try { imChat = localStorage.getItem("bvk_umzug_chat") === "1"; localStorage.setItem("bvk_umzug_chat", "1"); } catch (x) {   }
-  if (!imChat) { const umzugChat = () => { if (!startFertig || typeof merken !== "function") { setTimeout(umzugChat, 1000); return; }
-      merken({ wer: CHAT_BV, r: "ein", art: "hinweis", text: "OFFK3Y ist umgezogen", s: "info", t: Date.now(), neu: true,
-               tx: "Die App liegt jetzt unter offk3y.de/app. Du musst nichts tun – dein Symbol öffnet OFFK3Y wie bisher, mit allen Kontakten und Chats. Bitte NICHT neu installieren und dein Symbol NICHT löschen: Am iPhone hat jedes Symbol seinen eigenen Speicher, ein neues Symbol startet leer." });
-      speichern(); try { chatListeZeigen(); } catch (x) {   }
-      if (offenerChat === CHAT_BV) { try { blasenZeigen(); } catch (x) {   } } };
-    setTimeout(umzugChat, 1500); }
-  if (!gesagt) setTimeout(() => hinweisFenster("OFFK3Y ist umgezogen",
-    "Die App liegt jetzt unter offk3y.de/app. Du musst nichts tun – dein Symbol öffnet OFFK3Y wie bisher, mit allen Kontakten und Chats. " +
-    "Bitte NICHT neu installieren und dein Symbol NICHT löschen: Am iPhone hat jedes Symbol seinen eigenen Speicher, ein neues Symbol startet leer.", "info"), 5000);
-}
 function torEcht() { return !!window.NotizenApp || /\.onion$/i.test(String(location.hostname || "")); }
 var torServer = null;
 var meinTor = torEcht();
@@ -9512,85 +9402,6 @@ function stufeKlappen() {
 }
 { const z = document.querySelector("#s-menue .m-stufe"); if (z) z.onclick = stufeKlappen; const t = $("#m-stufe-text"); if (t) t.onclick = stufeKlappen; }
 
-
-const UMZ_PRAEFIX = "UMZ1.";
-const CODE_HAUS_ADRESSE = "https://offk3y.github.io/app/";
-const imCodeHaus = () => location.hostname === "offk3y.github.io";
-const androidHier = () => /Android/i.test(navigator.userAgent || "");
-async function umzugVonKontakt(k, neu, npub) {
-  if (!k || !kontakte.includes(k) || !/^[0-9a-f]{32}$/.test(neu) || !/^04[0-9a-f]{128}$/.test(npub) || neu === meineAdresse || neu === k.adresse) return;
-  const name = await umzugUebernehmen(k, k.adresse, neu, npub);
-  if (!name) return;
-  warteNochmal = true;
-  schreib("kontakte", kontakte); speichern();
-  try { kontakteZeigen(); chatListeZeigen(); } catch (x) {   }
-  hinweisFenster("„" + name + "“ ist umgezogen", "„" + name + "“ nutzt jetzt den geprüften OFFK3Y-Kurier. Deine Nachrichten gehen ab jetzt automatisch dorthin – Chats und Gruppen bleiben.", "ok");
-}
-async function textAusZwischenablage(frage) {
-  try { const t = await navigator.clipboard.readText(); if (t && t.trim()) return t.trim(); } catch (x) {   }
-  const t = window.prompt(frage, ""); return t ? t.trim() : "";
-}
-async function textInZwischenablage(t, frage) {
-  try { await navigator.clipboard.writeText(t); return true; } catch (x) { window.prompt(frage, t); return false; }
-}
-function umzugKnoepfe() {
-  const alt = !window.NotizenApp && !imCodeHaus() && /(^|\.)offk3y\.de$/i.test(location.hostname);
-  const neuOrt = imCodeHaus() || !!window.NotizenApp;
-  const neu = neuOrt && !lies("umzug_fertig", false) && !kontakte.length;
-  const ab = document.getElementById("m-umzug-alt"); if (ab) ab.textContent = androidHier() ? "In die OFFK3Y-App umziehen" : "Ins Code-Haus umziehen";
-  for (const [id, an] of [["m-umzug-alt", alt], ["m-umzug-adresse", neuOrt], ["m-umzug-einfuegen", neu]]) { const b = document.getElementById(id); if (b) b.classList.toggle("weg", !an); }
-  const h = document.getElementById("m-umzug-hinweis"); if (h) h.classList.toggle("weg", !(alt || neu));
-  if (h) h.textContent = alt ? (androidHier() ? "Zieh in die OFFK3Y-App um: Sie lädt nur vom Medion unterschriebenen Code und läuft über Tor. Kontakte, Chats und Gruppen kommen mit."
-      : "Zieh in den geprüften Kurier um: Sein Programm ist vom Medion unterschrieben und kommt nicht vom Server. Kontakte, Chats und Gruppen kommen mit.")
-    : "Umzug aus dem alten Kurier: 1. Adresse kopieren. 2. Im alten Kurier unter Info „…umziehen“ tippen. 3. Hier Kontakte und Chats einfügen.";
-}
-{ const b = document.getElementById("m-umzug-alt"); if (b) b.onclick = () => {
-    hinweisFenster(androidHier() ? "In die OFFK3Y-App umziehen" : "Ins Code-Haus umziehen", androidHier()
-      ? "1. Auf offk3y.de → Installieren → „App laden“ und die App einrichten.\n2. In der App: Menü → „Meine Adresse kopieren“.\n3. Hier „Adresse einfügen“ tippen.\n\nDiesen Browser-Kurier erst schließen, wenn in der App alles da ist."
-      : "1. In Safari öffnen: offk3y.github.io/app → Teilen → „Zum Home-Bildschirm“.\n2. Das neue Symbol öffnen, ganz schließen, neu öffnen und einrichten.\n" +
-        "3. Im NEUEN Kurier: Menü → „Meine Adresse kopieren“.\n4. Hier „Adresse einfügen“ tippen.\n\nDieses alte Symbol erst löschen, wenn im neuen alles da ist.",
-      "info", "Adresse einfügen", async () => {
-        const t = await textAusZwischenablage("Adresse aus dem neuen Kurier hier einfügen:");
-        const m = /^UMZ1\.([0-9a-f]{32})\.(04[0-9a-f]{128})$/.exec(t);
-        if (!m) { hinweisFenster("Keine Umzugs-Adresse", "Bitte im NEUEN Kurier zuerst „Meine Adresse kopieren“ tippen.", "fehler"); return; }
-        if (m[1] === meineAdresse) { hinweisFenster("Gleicher Kurier", "Das ist die Adresse dieses Kuriers – bitte die aus dem NEUEN Kurier kopieren.", "fehler"); return; }
-        const mit = kontakte.filter((k) => k.pub && !systemChat(k.adresse));
-        if (!await bestaetigen("Umzug starten?", mit.length + " Kontakte bekommen verschlüsselt deine neue Adresse und stellen selbst um. Danach kopierst du Kontakte und Chats in den neuen Kurier.", "Umziehen", undefined, "ok")) return;
-        infoZeigen("Kontakte werden informiert …");
-        let ok = 0;
-        for (const k of mit) {
-          try { const p = await paketBauen(k, "u", { a: m[1], p: m[2] }); if (p) { await ruf("/api/senden", { an: k.adresse, code: p, still: true }); ok++; } } catch (x) {   }
-        }
-        let code = "";
-        try { code = await mitnehmenAusgeben(); } catch (x) { hinweisFenster("Kontakte und Chats ließen sich nicht packen", "Fehler: " + ((x && x.message) || "unbekannt") + ". Bitte nochmal „Ins Code-Haus umziehen“.", "fehler"); return; }
-        schreib("umzug_gesendet", { neu: m[1], t: Date.now() });
-        hinweisFenster("Kontakte informiert ✓", ok + " von " + mit.length + " Kontakten wissen jetzt deine neue Adresse.\nJetzt Kontakte und Chats kopieren und im NEUEN Kurier unter Menü → „Kontakte und Chats einfügen“ einfügen. Der Code gilt 2 Stunden.",
-          "ok", "Kontakte und Chats kopieren", async () => {
-            await textInZwischenablage(code, "Diesen Code kopieren:");
-            if (istOfflineKurier()) hinweisFenster("OFFK3Y-Gerät neu verbinden", "Nach dem Einfügen im OFFK3Y-Gerät: Menü → Ich → „OFFK3Y-Kurier neu verbinden“ und den NEUEN Kurier verbinden. Erst dann erkennt er dein Gerät – und deine Kontakte bekommen den Umzug mit Geräte-Unterschrift.", "info");
-          });
-      });
-  }; }
-{ const b = document.getElementById("m-umzug-adresse"); if (b) b.onclick = async () => {
-    if (!meineAdresse || !meinOeffentlich) { infoZeigen("Bitte zuerst den Kurier einrichten."); return; }
-    const ok = await textInZwischenablage(UMZ_PRAEFIX + meineAdresse + "." + meinOeffentlich, "Diese Adresse kopieren:");
-    if (ok) hinweisFenster("Adresse kopiert ✓", "Jetzt den ALTEN Kurier öffnen: Menü → „Ins Code-Haus umziehen“ → „Adresse einfügen“.", "ok");
-  }; }
-{ const b = document.getElementById("m-umzug-einfuegen"); if (b) b.onclick = async () => {
-    const t = await textAusZwischenablage("Code aus dem alten Kurier hier einfügen:");
-    if (!t.startsWith(MIT_PRAEFIX)) { hinweisFenster("Kein Umzugs-Code", "Bitte im ALTEN Kurier nach dem Umzug „Kontakte und Chats kopieren“ tippen.", "fehler"); return; }
-    schreib("umzug_fertig", true);
-    mitnehmenEinlesen(t);
-  }; }
-setTimeout(umzugKnoepfe, 0);
-{ const pqMitWeg = () => {
-    if (!startFertig || !meineAdresse) { setTimeout(pqMitWeg, 1500); return; }
-    if (lies("pq_mit_weg", 0) || !lies("mitnehmen_benutzt", []).length) return;
-    for (const k of kontakte) delete k.pq;
-    schreib("kontakte", kontakte); schreib("pq_mit_weg", 1); speichern();
-    protokollKurz("Quanten-Schutz nach dem Umzug neu gestartet");
-  };
-  setTimeout(pqMitWeg, 2000); }
 
 (function () {
   "use strict";
