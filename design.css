@@ -2593,3 +2593,10 @@ html body #kf-box button.kf-mk-knopf { background: none !important; box-shadow: 
 #m-btc-knopf:active { background: rgba(60, 196, 245, .14) !important; }
 html[lang="en"] #blasen .bl.ein:not(.hinweis) .bl-zeit::before { content: "Received · decrypted ·"; }
 html[lang="en"] #blasen .bl.aus:not(.hinweis) .bl-zeit::before { content: "Sent ·"; }
+
+#foto-pruefen .fp-oben { gap: 6px; }
+#foto-pruefen .fp-schnitt { padding-left: 9px; padding-right: 9px; }
+#foto-pruefen .fp-drehen, #foto-pruefen .fp-studio { padding-left: 8px; padding-right: 8px; -webkit-justify-content: center; justify-content: center; gap: 0; }
+#foto-pruefen .fp-studio span { display: none; }
+#foto-pruefen .fp-studio svg { display: block; margin: 0; }
+@media (max-width: 370px) { #foto-pruefen .fp-tarn span { display: none; } #foto-pruefen .fp-tarn { gap: 0; padding-left: 8px; padding-right: 8px; } }

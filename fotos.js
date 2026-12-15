@@ -566,6 +566,7 @@
   fpFlaeche.appendChild(rahmen);
   const fpOben = el("div", "fp-oben"), bSchnitt = el("button", "fp-schnitt", SYM.schnitt + "<span>Zuschneiden</span>"); bSchnitt.type = "button";
   const bTarn = el("button", "fp-schnitt fp-tarn", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6"/><path d="M12 9.4l6 3.3v6.1l-6 3.3-6-3.3v-6.1z"/><circle cx="12" cy="15" r="1.3"/><path d="M12 16.3v2.2"/></svg><span>Getarnt</span>'); bTarn.type = "button"; bTarn.setAttribute("aria-pressed", "false");
+  bTarn.setAttribute("aria-label", "Getarnt");
   bTarn.onclick = () => { const an = !bTarn.classList.contains("an"); bTarn.classList.toggle("an", an); bTarn.setAttribute("aria-pressed", String(an)); };
   const bDrehen = el("button", "fp-schnitt fp-drehen", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>'); bDrehen.type = "button";
   bDrehen.setAttribute("aria-label", "Foto um 90 Grad drehen");
