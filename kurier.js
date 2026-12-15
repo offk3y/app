@@ -25,14 +25,14 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.97.26.K";
+const FASSUNG = "V 1.98.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
 const CHAT_KAUF = "~kauf", CHAT_SUPPORT = "~support", CHAT_PROBLEM = "~problem";
 function adminChat(adr) { return adr === CHAT_SERVER || adr === CHAT_KAUF || adr === CHAT_SUPPORT || adr === CHAT_PROBLEM; }
-const ADMIN_CODEC_FEST = "BB6ACa1X85Enz5cJlbVPFbs92DBvGEB4_fDlVerS5nC4KpOzg8UM6eHyUCxe9p67ezfXAsFRBrtwBHU5ok9IrZM";
-const ADMIN_CODEC_SIG_FEST = "BNzYAkccwrimI4RBP-EvG4Q3RXn-9xQTvftfJYnt6A72Uc21krPYyIgxeGzYwhdC-1w_Ry5lI03LoBCLY8WRN-4";
+const ADMIN_CODEC_FEST = "BDXo21svrT8FcBJJXUvl50H7V_ypcPfZxUkzltGhjTY1T3kiFRfHLl2eRXAzuyWuGtNL3JmNlL2fWrAiR4Gu4Wg";
+const ADMIN_CODEC_SIG_FEST = "BLINa6NO737CDTeluUBbVSom-b9avA7lja1knAwFY72DXqtqjcy27LwIIwpTO0n5ElRq0qrcur62jIaxLxn3u1Y";
 async function ecdsaOk(pubB64u, sigB64u, text) {
   try {
     const k = await crypto.subtle.importKey("raw", vonB64u(pubB64u), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
@@ -8206,7 +8206,7 @@ function handyTyp() {
     : /CriOS|Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
   return os + (br ? " · " + br : "");
 }
-const SHOP_DH_FEST = ""
+const SHOP_DH_FEST = "BNLMvwxwgGZQPDypx3_Yw3YtaVSVU0hiWh5mQBrUZhYStKRmp2pZ_OQqXT_3or-cDa7O2eWrh-XgMrhKEPQfsAA";
 function adminEcht(serverSagt) {
   if (!SHOP_DH_FEST) return !!serverSagt;
   const s = lies("shop_schluessel", null);
