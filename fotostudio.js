@@ -309,6 +309,8 @@
   }
   const reglerHtml = (name, min, max, wert, schritt, anzeige, r) => '<div class="fst-regler"><span class="fst-etk">' + name + '</span><input type="range" data-r="' + r + '" min="' + min + '" max="' + max + '" step="' + (schritt || 1) + '" value="' + wert + '" aria-label="' + name + '"><output>' + (anzeige === undefined ? wert : anzeige) + "</output></div>";
   function tafel() {
+    const gleich = S.tafelTab === S.tab, merkL = Array.from(D.tafel.querySelectorAll(".fst-reihe")).map((r) => r.scrollLeft), merkT = D.tafel.scrollTop, merkW = D.tabs.scrollLeft;
+    S.tafelTab = S.tab;
     const Z = S.Z, wahl = Z.texte.find((t) => t.id === Z.wahl);
     let h = "";
     if (S.tab === "filter") {
@@ -338,6 +340,8 @@
     }
     D.tafel.innerHTML = h;
     D.tabs.innerHTML = TABS.map((t) => '<button type="button" class="fst-sym' + (S.tab === t[0] ? " an" : "") + '" data-tab="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + "</svg><small>" + t[1] + "</small></button>").join("");
+    D.tabs.scrollLeft = merkW;
+    if (gleich) { D.tafel.querySelectorAll(".fst-reihe").forEach((r, i) => { if (merkL[i]) r.scrollLeft = merkL[i]; }); D.tafel.scrollTop = merkT; }
     if (S.tab === "filter") vorschauFilter();
   }
   function vorschauFilter() {
