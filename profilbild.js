@@ -28,7 +28,7 @@
   const NACHT = [[0, 2, 6], [6, 24, 38], [30, 111, 153], [159, 230, 255]];
   const ROT = [[6, 0, 0], [38, 6, 5], [160, 38, 30], [255, 178, 168]];
   const GOLD = [[2, 1, 0], [34, 22, 4], [150, 100, 18], [255, 228, 154]];
-  const GOLD_NUMMERN = ["9017 0066 2620 5861 2177", "6577 5983 4923 2952 3651"];
+  const GOLD_NUMMERN = ["8904 3423 8481 0097 2885"];
   const goldWert = new Map();
   function istGold(adr) {
     if (!GOLD_NUMMERN.length || !adr || istGruppe(adr)) return false;
