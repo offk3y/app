@@ -2600,3 +2600,9 @@ html[lang="en"] #blasen .bl.aus:not(.hinweis) .bl-zeit::before { content: "Sent 
 #foto-pruefen .fp-studio span { display: none; }
 #foto-pruefen .fp-studio svg { display: block; margin: 0; }
 @media (max-width: 370px) { #foto-pruefen .fp-tarn span { display: none; } #foto-pruefen .fp-tarn { gap: 0; padding-left: 8px; padding-right: 8px; } }
+#foto-pruefen .fp-oben .fp-schnitt { gap: 0; padding: 9px 10px; -webkit-justify-content: center; justify-content: center; }
+#foto-pruefen .fp-oben .fp-schnitt > span { display: none; }
+#foto-pruefen .fp-oben .fp-schnitt > svg { display: block; margin: 0; }
+#foto-pruefen .fp-oben .fp-empf > span.fp-empf-text { display: -webkit-flex; display: flex; font-size: 0; margin-left: 4px; }
+#foto-pruefen .fp-oben .fp-empf .fp-empf-zahl { margin-top: 0; font-size: 10px; }
+#foto-pruefen .fp-tarn svg { -webkit-transform: translateY(-1px); transform: translateY(-1px); }

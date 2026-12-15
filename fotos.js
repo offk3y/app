@@ -564,13 +564,13 @@
   for (const e of ["o", "u", "l", "r"]) { const h = el("i", "fp-kante " + e); h.dataset.ecke = e; rahmen.appendChild(h); }
   for (const e of ["lo", "ro", "lu", "ru"]) { const h = el("i", "fp-ecke " + e); h.dataset.ecke = e; rahmen.appendChild(h); }
   fpFlaeche.appendChild(rahmen);
-  const fpOben = el("div", "fp-oben"), bSchnitt = el("button", "fp-schnitt", SYM.schnitt + "<span>Zuschneiden</span>"); bSchnitt.type = "button";
+  const fpOben = el("div", "fp-oben"), bSchnitt = el("button", "fp-schnitt", SYM.schnitt + "<span>Zuschneiden</span>"); bSchnitt.type = "button"; bSchnitt.setAttribute("aria-label", "Zuschneiden");
   const bTarn = el("button", "fp-schnitt fp-tarn", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6"/><path d="M12 9.4l6 3.3v6.1l-6 3.3-6-3.3v-6.1z"/><circle cx="12" cy="15" r="1.3"/><path d="M12 16.3v2.2"/></svg><span>Getarnt</span>'); bTarn.type = "button"; bTarn.setAttribute("aria-pressed", "false");
   bTarn.setAttribute("aria-label", "Getarnt");
   bTarn.onclick = () => { const an = !bTarn.classList.contains("an"); bTarn.classList.toggle("an", an); bTarn.setAttribute("aria-pressed", String(an)); };
   const bDrehen = el("button", "fp-schnitt fp-drehen", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>'); bDrehen.type = "button";
   bDrehen.setAttribute("aria-label", "Foto um 90 Grad drehen");
-  const bVnSchnitt = el("button", "fp-schnitt fp-vn-schnitt", SYM.schnitt + "<span>Zuschneiden</span>"); bVnSchnitt.type = "button";
+  const bVnSchnitt = el("button", "fp-schnitt fp-vn-schnitt", SYM.schnitt + "<span>Zuschneiden</span>"); bVnSchnitt.type = "button"; bVnSchnitt.setAttribute("aria-label", "Zuschneiden");
   bVnSchnitt.setAttribute("aria-label", "Videonotiz zuschneiden oder drehen");
   const bEmpf = el("button", "fp-schnitt fp-empf weg", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M3.5 19c.7-3 2.9-4.6 5.5-4.6s4.8 1.6 5.5 4.6"/><path d="M15.5 6a3 3 0 0 1 0 5.6M17.5 14.6c1.6.6 2.6 2 3 4.4"/></svg><span class="fp-empf-text">Empfänger<b class="fp-empf-zahl"></b></span>');
   bEmpf.type = "button";
@@ -583,7 +583,7 @@
   const fpUnten = el("div", "fp-unten");
   const fpText = el("textarea", "fp-text"); fpText.rows = 1; fpText.maxLength = 1000; fpText.placeholder = "Text zum Foto (optional)";
   const fpReihe = el("div", "fp-reihe"), schnittReihe = el("div", "fp-reihe weg");
-  const bWeg = knopfMit("fk-rund", SYM.zu, "Schließen"), bNeu = knopfMit("fk-rund", SYM.neu, "Neu aufnehmen"), bLos = knopfMit("fk-rund fp-los", SYM.senden, "Senden");
+  const bWeg = knopfMit("fk-rund", SYM.zu, "Schließen"), bNeu = knopfMit("fk-rund", SYM.kamera, "Neu aufnehmen"), bLos = knopfMit("fk-rund fp-los", SYM.senden, "Senden");
   const bSchnittWeg = knopfMit("fk-rund", SYM.zu, "Abbrechen"), bSchnittOk = knopfMit("fk-rund fp-los", SYM.ok, "Übernehmen");
   const lab = (b, t) => { const w = el("div", "fp-knopf"); const s = el("small"); s.textContent = t; w.append(b, s); return w; };
   const wNeu = lab(bNeu, "Neu aufnehmen"), wLos = lab(bLos, "Senden");
@@ -681,6 +681,7 @@
     if (!fp.classList.contains("fp-video")) fpText.placeholder = "Text zum Foto (optional)";
     bild = original = leinwand; herkunft = woher; ans = { s: 1, x: 0, y: 0 }; schneidenAus();
     wNeu.querySelector("small").textContent = woher === "kamera" ? "Neu aufnehmen" : "Anderes Foto";
+    bNeu.innerHTML = woher === "kamera" ? SYM.kamera : SYM.fotos; bNeu.setAttribute("aria-label", woher === "kamera" ? "Neu aufnehmen" : "Anderes Foto");
     const oeff = ziel && ziel.ziel === "oeff";
     bLos.setAttribute("aria-label", oeff ? "Veröffentlichen" : "Senden"); wLos.querySelector("small").textContent = oeff ? "Veröffentlichen" : "Senden";
     fpText.value = (ziel && ziel.text) || "";
