@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.105.26.K";
+const FASSUNG = "V 1.106.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -3676,7 +3676,7 @@ function blasenZeigen(halten) {
       const p = document.createElement("span"); p.className = "hw-text"; p.textContent = tx; h.appendChild(p);
       const u = document.createElement("small"); u.className = "hw-zeit"; u.textContent = uhrText(e.t); h.appendChild(u);
       if (e.sc && window.shopPostfach) {
-        const k = document.createElement("button"); k.type = "button"; k.className = "hw-knopf"; k.textContent = "Mit OFFK3Y-Gerät lesen";
+        const k = document.createElement("button"); k.type = "button"; k.className = "hw-knopf"; k.textContent = "Mit dem Center lesen";
         k.onclick = () => window.shopPostfach.zeigen(e); h.appendChild(k);
       }
       if (offenerChat === CHAT_BV && /^(Noch \d|Abgelaufen|Kurier wird)/.test(e.text || "") && darfAufladen()) {

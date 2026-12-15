@@ -283,7 +283,7 @@
       (s.vorrat_bis ? ' <span class="ow-leise">· Vorrat bis ' + esc(s.vorrat_bis) + "</span>" : "") + "<br>" + rueck +
       (s.rueck_zuletzt ? ' <span class="ow-leise">· zuletzt quittiert ' + wann(s.rueck_zuletzt) + "</span>" : "") +
       (s.srv_fp ? '<br><span class="ow-leise">Server-Schlüssel (Rückfilm) ' + esc(s.srv_fp) + " – muss zur Werkstatt passen</span>" : "") + "</div>";
-    h += '<p class="ow-leise">Bestellungen, Support und Probleme liest und beantwortest du jetzt nur noch mit deinem Admin-OFFK3Y-Gerät (Chats BESTELLUNGEN, SUPPORT, PROBLEME). ' +
+    h += '<p class="ow-leise">Bestellungen, Support und Probleme liest und beantwortest du jetzt nur noch im Center deines Admin-OFFK3Y-Geräts (Chats BESTELLUNGEN, SUPPORT, PROBLEME). ' +
       "Hier gibt es nur noch Status und Sperren – alles andere machst du in der Offline-Werkstatt.</p>";
     const kaeufe = [];
     if (kaeufe.length) {
