@@ -105,7 +105,7 @@
         if (marke(e.c) === "BVP4") {
           const ziel = e.a === "kauf" ? CHAT_KAUF : e.a === "problem" ? CHAT_PROBLEM : CHAT_SUPPORT;
           const titel = e.a === "kauf" ? "Bestell-Anfrage (Homepage)" : e.a === "problem" ? "Problem (Kurier)" : "Support-Anfrage (Homepage)";
-          merken({ wer: ziel, r: "ein", art: "hinweis", text: titel, tx: "Nur mit deinem Admin-OFFK3Y-Gerät lesbar.", s: "info", t: e.t || Date.now(), neu: true,
+          merken({ wer: ziel, r: "ein", art: "hinweis", text: titel, tx: "Nur mit dem Center deines Admin-OFFK3Y-Geräts lesbar.", s: "info", t: e.t || Date.now(), neu: true,
                    sc: "OKSA1." + (e.a === "kauf" ? "k" : e.a === "problem" ? "p" : "s") + "." + e.c });
           fertig.push(e.id); max = Math.max(max, e.id); neu++;
           continue;
@@ -142,7 +142,7 @@
     if (!codeZeigen(e.sc, "#voll-qr", "#voll-teile", qrMalen, e.sc.length > 3000 ? "lang" : 9)) { melde("Diese Anfrage ist zu lang zum Anzeigen.", "fehler"); return; }
     vollEintrag = null;
     $("#voll-von").textContent = e.text || "Anfrage (Homepage)";
-    $("#voll-info").textContent = zeitText(e.t) + " · mit deinem Admin-OFFK3Y-Gerät scannen";
+    $("#voll-info").textContent = zeitText(e.t) + " · mit dem Center deines Admin-OFFK3Y-Geräts scannen";
     $("#b-voll-weg").classList.add("weg"); document.querySelector("#voll .voll-knoepfe").classList.add("einzeln");
     $("#voll").classList.remove("gold"); $("#voll").classList.remove("weg");
     kameraStop();
@@ -212,7 +212,7 @@
     if (!codeZeigen(code, "#voll-qr", "#voll-teile", qrMalen, code.length > 3000 ? "lang" : 9)) { melde("Status zu lang zum Anzeigen."); return; }
     vollEintrag = null;
     $("#voll-von").textContent = "Status · " + (a.status.g || []).length + " Geräte · " + (a.status.k || []).length + " Kuriere";
-    $("#voll-info").textContent = "Mit deinem Admin-OFFK3Y-Gerät scannen – dort kannst du sperren und Nachrichten schreiben";
+    $("#voll-info").textContent = "Mit dem Center deines Admin-OFFK3Y-Geräts scannen – dort kannst du sperren und Nachrichten schreiben";
     $("#b-voll-weg").classList.add("weg"); document.querySelector("#voll .voll-knoepfe").classList.add("einzeln");
     $("#voll").classList.remove("gold"); $("#voll").classList.remove("weg");
     kameraStop();

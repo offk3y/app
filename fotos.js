@@ -575,7 +575,9 @@
   bEmpf.type = "button";
   const empfMalen = () => { const z = bEmpf.querySelector(".fp-empf-zahl"); z.textContent = window.oeffBlatt && window.oeffBlatt.kurzText ? window.oeffBlatt.kurzText() : ""; };
   bEmpf.onclick = () => { if (window.oeffBlatt && window.oeffBlatt.vollbild) window.oeffBlatt.vollbild(empfMalen); };
-  fpOben.append(bTarn, bEmpf, bDrehen, bSchnitt, bVnSchnitt); fp.appendChild(fpOben);
+  const bStudio = el("button", "fp-schnitt fp-studio", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/><path d="M14 7l3 3"/></svg><span>Bearbeiten</span>'); bStudio.type = "button";
+  bStudio.setAttribute("aria-label", "Foto bearbeiten (Filter, Text, Effekte)");
+  fpOben.append(bTarn, bEmpf, bStudio, bDrehen, bSchnitt, bVnSchnitt); fp.appendChild(fpOben);
   bVnSchnitt.onclick = (e) => { e.stopPropagation(); if (!vDaten) return; fpVideo.pause(); vnAusGalerie(new File([vDaten.blob], "videonotiz", { type: vDaten.blob.type || "video/webm" })); };
   const fpUnten = el("div", "fp-unten");
   const fpText = el("textarea", "fp-text"); fpText.rows = 1; fpText.maxLength = 1000; fpText.placeholder = "Text zum Foto (optional)";
@@ -702,10 +704,10 @@
     ans = { s: 1, x: 0, y: 0 };
     const L = lage();
     r = { x: L.ox + x0 * L.k, y: L.oy + y0 * L.k, w: (x1 - x0) * L.k, h: (y1 - y0) * L.k };
-    schneiden = true; rahmen.classList.remove("weg"); fpReihe.classList.add("weg"); schnittReihe.classList.remove("weg"); fpText.classList.add("weg"); bSchnitt.classList.add("weg"); bDrehen.classList.add("weg");
+    schneiden = true; rahmen.classList.remove("weg"); fpReihe.classList.add("weg"); schnittReihe.classList.remove("weg"); fpText.classList.add("weg"); bSchnitt.classList.add("weg"); bDrehen.classList.add("weg"); bStudio.classList.add("weg");
     malen();
   }
-  function schneidenAus() { schneiden = false; r = null; rahmen.classList.add("weg"); fpReihe.classList.remove("weg"); schnittReihe.classList.add("weg"); fpText.classList.remove("weg"); bSchnitt.classList.remove("weg"); bTarn.classList.toggle("weg", !!(ziel && ziel.ziel === "oeff")); bDrehen.classList.remove("weg"); }
+  function schneidenAus() { schneiden = false; r = null; rahmen.classList.add("weg"); fpReihe.classList.remove("weg"); schnittReihe.classList.add("weg"); fpText.classList.remove("weg"); bSchnitt.classList.remove("weg"); bTarn.classList.toggle("weg", !!(ziel && ziel.ziel === "oeff")); bDrehen.classList.remove("weg"); bStudio.classList.remove("weg"); }
   {
     let start = null;
     rahmen.addEventListener("pointerdown", (e) => {
@@ -749,6 +751,13 @@
     const w = Math.min(bild.width - x0, r.w / L.k), h = Math.min(bild.height - y0, r.h / L.k);
     if (w >= 8 && h >= 8) bild = alsLeinwand(bild, x0, y0, w, h, QUELLE_MAX);
     schneidenAus(); ans = { s: 1, x: 0, y: 0 }; malen();
+  };
+  bStudio.onclick = () => {
+    if (!bild || schneiden || !window.FotoStudio) return;
+    window.FotoStudio.oeffnen(bild, { maxSeite: 2048, ohneOffk3y: !!(ziel && ziel.ziel === "oeff") }).then((c) => {
+      if (!c || !bild) return;
+      bild = original = c; ans = { s: 1, x: 0, y: 0 }; malen();
+    });
   };
   bWeg.onclick = () => { pruefenZu(); ziel = null; };
   bNeu.onclick = () => { const z = ziel; if (z) z.text = fpText.value; pruefenZu(); if (herkunft === "kamera") kameraAuf(z); else { ziel = z; datei.value = ""; datei.click(); } };
