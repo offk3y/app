@@ -607,7 +607,6 @@
   "Diesen Namen sehen deine Kontakte im Chat.": "Your contacts see this name in the chat.",
   "Ende-zu-Ende verschlüsselt": "End-to-end encrypted",
   "Alles getarnt": "Everything disguised",
-  "Getarnte Text-, Sprach- und Bildnachrichten. Dazu ein geheimer App-Zugang (Kurz-Code), mit dem nur du die App öffnest.": "Disguised text, voice and picture messages. Plus a secret app access (short code) so only you can open the app.",
   "Volle Kontrolle über deinen Kontakt": "Full control over your contact",
   "Antippen oder wischen": "Tap or swipe",
   "Fast geschafft": "Almost done",
@@ -1688,8 +1687,9 @@
   "Dafür fängt jeder einmal neu an: Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y direkt C3O als Kontakt vor – C3O verbindet euch dann wieder miteinander.": "For this, everyone starts over once: your old courier will be deleted. Afterwards OFFK3Y will suggest C3O as a contact right away – C3O will then reconnect all of you.",
   "Neu starten": "Start over",
   "Dein erster Kontakt": "Your first contact",
-  "Nimm C3O als Kontakt auf – C3O verbindet dich danach wieder mit deinen Kontakten.": "Add C3O as a contact – C3O will then reconnect you with your contacts.",
-  "C3O hinzufügen": "Add C3O"
+  "Getarnte Text-, Sprach- und Bildnachrichten. Dazu geheime App-Zugänge (Kurz-Code und Notiz-Tarnung), mit denen nur du die App öffnest.": "Disguised text, voice and picture messages. Plus secret app access (short code and notes disguise) so only you can open the app.",
+  "Nimm 🧊C3O🧊 als Kontakt auf – 🧊C3O🧊 verbindet dich danach wieder mit deinen Kontakten.": "Add 🧊C3O🧊 as a contact – 🧊C3O🧊 will then reconnect you with your contacts.",
+  "🧊C3O🧊 hinzufügen": "Add 🧊C3O🧊"
  },
  "muster": [
   {

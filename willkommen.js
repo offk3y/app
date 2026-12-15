@@ -11,7 +11,7 @@
     { s: "konto", t: "OFFK3Y verrät nichts", p: window.NotizenApp
       ? "Keine Telefonnummer, keine E-Mail, kein Konto. Nicht, was du schreibst. Nicht, wer mit wem schreibt. Nicht, von wo nach wo. Der Server sieht nur verschlüsselte Briefe an anonyme Postfächer und löscht sie, sobald sie abgeholt sind."
       : "Keine Telefonnummer, keine E-Mail, kein Konto. Nicht, was du schreibst. Nicht, wer mit wem schreibt – und mit Orbot nicht einmal, von wo nach wo. Der Server sieht nur verschlüsselte Briefe an anonyme Postfächer und löscht sie, sobald sie abgeholt sind." },
-    { s: "tarn", t: "Alles getarnt", p: "Getarnte Text-, Sprach- und Bildnachrichten. Dazu ein geheimer App-Zugang (Kurz-Code), mit dem nur du die App öffnest." },
+    { s: "tarn", t: "Alles getarnt", p: "Getarnte Text-, Sprach- und Bildnachrichten. Dazu geheime App-Zugänge (Kurz-Code und Notiz-Tarnung), mit denen nur du die App öffnest." },
     { s: "schild", t: "Volle Kontrolle über deinen Kontakt", p: "Niemand kann ihn ohne deine Zustimmung weitergeben, niemand kann dir ohne deine Zustimmung schreiben. Du entscheidest, wer dich erreicht." },
     { s: "schloss", t: "Niemand kann mitlesen", p: "Alles ist Ende-zu-Ende verschlüsselt. Fotos verlieren vor dem Senden Aufnahmeort und alle Fotodaten und lassen sich nicht herunterladen.", nach: "Und vieles mehr …" },
   ];

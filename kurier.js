@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.98.26.K";
+const FASSUNG = "V 1.99.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -396,6 +396,7 @@ async function ausweisFallsNoetig() {
   } catch (x) { speicherHaengt(); throw x; }
 }
 function sperrSchirm(an) {
+  if (an && (Number(lies("gen", 0)) || 0) < GEN_AKTUELL) { schreib("zugang_gesperrt", false); abgelaufenSchirm(); return; }
   schreib("zugang_gesperrt", !!an);
   let d = document.getElementById("sperr-schirm");
   if (!an) { if (d) d.remove(); return; }
@@ -411,7 +412,7 @@ function sperrSchirm(an) {
   d.append(h, p, a);
   document.body.appendChild(d);
 }
-if (lies("zugang_gesperrt", false) === true) sperrSchirm(true);
+setTimeout(() => { if (lies("zugang_gesperrt", false) === true) sperrSchirm(true); }, 0);
 const GEN_AKTUELL = 1;
 let genLaeuft = false;
 async function generationPruefen() {
@@ -476,7 +477,7 @@ function ceoVorschlagen() {
   const adr = CEO_VORSCHLAG.split(".")[1];
   if (adr === meineAdresse || kontakte.some((x) => x.adresse === adr)) return;
   ceoGefragt = true;
-  hinweisFenster("Dein erster Kontakt", "Nimm C3O als Kontakt auf – C3O verbindet dich danach wieder mit deinen Kontakten.", "info", "C3O hinzufügen",
+  hinweisFenster("Dein erster Kontakt", "Nimm 🧊C3O🧊 als Kontakt auf – 🧊C3O🧊 verbindet dich danach wieder mit deinen Kontakten.", "info", "🧊C3O🧊 hinzufügen",
     () => { try { kontaktAusText(CEO_VORSCHLAG); } catch (x) {   } });
 }
 function speicherHaengt() {
