@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.96.26.K";
+const FASSUNG = "V 1.97.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -8206,7 +8206,7 @@ function handyTyp() {
     : /CriOS|Chrome/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "";
   return os + (br ? " · " + br : "");
 }
-const SHOP_DH_FEST = "BIQNJ0TgN4wk9cwOhukGfw8P8n45SQ1wamlk-oSUME2XcFdoCt65_RSXhbKR6O4oy42qaw2CeDGyJPHi-5hGifs";
+const SHOP_DH_FEST = ""
 function adminEcht(serverSagt) {
   if (!SHOP_DH_FEST) return !!serverSagt;
   const s = lies("shop_schluessel", null);
