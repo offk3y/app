@@ -110,7 +110,7 @@
     (symbole[i] ? '<i class="inst-sym">' + symbole[i] + "</i>" : "") + s + "</span></li>").join("") + "</ol>";
   const chromeLink = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
     encodeURIComponent("https://play.google.com/store/apps/details?id=com.android.chrome") + ";end";
-  let NAME = "OFFK3Y";
+  let NAME = "Notizen";
   const mitName = (l) => NAME === "Notizen" ? l : l.map((s) => s.replace(" – so heißt OFFK3Y dort getarnt", "").replace(" – that is OFFK3Y in disguise", "")
     .replace("„Notizen“", "„OFFK3Y“").replace("“Notizen”", "“OFFK3Y”"));
   const iosTeilBauen = () => (iosSafari && safariV >= 26) ? schritte(mitName(T.ios26), [PUNKTE_Q, TEILEN, PLUS]) : schritte(mitName(T.ios), [TEILEN, PLUS]);
@@ -128,8 +128,8 @@
     const a = document.getElementById("inst-anleitung"); if (a) a.innerHTML = iosTeilBauen() + '<p class="inst-klein">' + T.iosAnders + "</p>";
   }
   const wahlTeil = ios ? '<div class="inst-wahl"><p class="inst-unter">' + WAHL.frage + '</p><div class="inst-wahl-knoepfe">' +
-    '<button type="button" class="an" data-name="OFFK3Y"><img src="icon-192.png" alt="" width="40" height="40">OFFK3Y</button>' +
-    '<button type="button" data-name="Notizen"><img src="icon-notizen-192.png" alt="" width="40" height="40">' + WAHL.notizen + "</button></div>" +
+    '<button type="button" data-name="OFFK3Y"><img src="icon-192.png" alt="" width="40" height="40">OFFK3Y</button>' +
+    '<button type="button" class="an" data-name="Notizen"><img src="icon-notizen-192.png" alt="" width="40" height="40">' + WAHL.notizen + "</button></div>" +
     '<p class="inst-klein">' + WAHL.klein + "</p></div>" : "";
   if (android) {
     const A = en ? {
@@ -216,7 +216,7 @@
   setTimeout(neonMalen, 0);
   if (ios) setTimeout(() => {
     for (const b of document.querySelectorAll("#inst .inst-wahl button")) b.onclick = () => nameWaehlen(b.dataset.name);
-    nameWaehlen("OFFK3Y");
+    nameWaehlen("Notizen");
   }, 0);
   if (android && chrome && navigator.getInstalledRelatedApps) {
     navigator.getInstalledRelatedApps().then((l) => {
