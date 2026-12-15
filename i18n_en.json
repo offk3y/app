@@ -1693,6 +1693,14 @@
  },
  "muster": [
   {
+   "de": "^⚠ Noch ohne Ausweis – nur annehmen, wenn du die Person kennst\\. Sagst du ja, seid ihr verbunden und könnt euch schreiben\\. Sagst du nein, kann „(.+)“ dich nicht kontaktieren\\.$",
+   "en": "⚠ No ID yet – only accept if you know the person. If you say yes, you're connected and can write to each other. If you say no, “$1” can't contact you."
+  },
+  {
+   "de": "^⚠ Noch ohne Ausweis – nur annehmen, wenn du die Person kennst\\. „(.+)“ hat dir geschrieben, ist aber noch nicht in deinen Kontakten\\. Mit „Code anfordern“ fragst du nach dem Kontakt – sagt „(.+)“ ja, seid ihr verbunden und die Nachrichten erscheinen\\.$",
+   "en": "⚠ No ID yet – only accept if you know the person. “$1” has written to you but isn't in your contacts yet. With “Request code” you ask for the contact – if “$2” says yes, you're connected and the messages appear."
+  },
+  {
    "de": "^Stand: vor (\\d+) Min\\.$",
    "en": "As of: $1 min ago"
   },

@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.99.26.K";
+const FASSUNG = "V 1.101.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -7119,6 +7119,7 @@ async function klopfEmpfangen(code) {
   if (alt && alt.s) return;
   kl[d.adr] = { p: d.pub, m: d.name || (alt && alt.m) || "", t: Date.now() };
   if (d.e) kl[d.adr].ein = 1;
+  if (!d.au || !(lies("au_status", {})[d.adr])) kl[d.adr].oa = 1;
   const ks = Object.keys(kl);
   if (ks.length > 60) { ks.sort((x, y) => (kl[x].t || 0) - (kl[y].t || 0)); for (const x of ks.slice(0, ks.length - 60)) delete kl[x]; }
   schreib("klopfer", kl);
@@ -7149,7 +7150,7 @@ ruf = ((alt) => async function (weg, daten, melden) {
   if (k && !sperrAntwortLaeuft && istGesperrt(k.adresse)) { melde("„" + k.name + "“ ist blockiert – erst die Blockierung aufheben", "fehler"); return { ok: false, fehler: "Blockiert" }; }
   if (k && k.einseitig && k.pub && daten.code.startsWith(PRAEFIX_PAKET) && !istKlopf(daten.code) && Date.now() - (k.klopfT || 0) > KLOPF_PAUSE) {
     k.klopfT = Date.now(); schreib("kontakte", kontakte);
-    if (!lies("au_mein_b", "") && !k.auHinweis) {
+    if (!lies("au_mein_b", "") && !k.auHinweis && !(CEO_VORSCHLAG && CEO_VORSCHLAG.split(".")[1] === k.adresse)) {
       k.auHinweis = 1; schreib("kontakte", kontakte);
       hinweisFenster("Ausweis noch unterwegs", "Dein OFFK3Y-Ausweis ist noch nicht da. Bis dahin kann „" + k.name + "“ deine Anfrage nicht annehmen. Lass dich solange über deinen Kontakt-Code hinzufügen – persönlich scannen oder deine Einladung schicken.", "info");
     }
@@ -7226,7 +7227,7 @@ async function klopfFragen(adr) {
   const x0 = lies("klopfer", {})[adr];
   if (!x0 || !klopfOffen(x0)) return;
   const name = klopferName(x0);
-  const a = await festFenster("Jemand möchte dir schreiben", (x0.ein ? "„" + name + "“ hat deine Einladung genutzt. " : "") + "„" + name + "“ hat dir geschrieben, ist aber noch nicht in deinen Kontakten. Mit „Code anfordern“ fragst du nach dem Kontakt – sagt „" + name + "“ ja, seid ihr verbunden und die Nachrichten erscheinen.", "Code anfordern", "Nein");
+  const a = await festFenster("Jemand möchte dir schreiben", (x0.oa ? "⚠ Noch ohne Ausweis – nur annehmen, wenn du die Person kennst. " : "") + (x0.ein ? "„" + name + "“ hat deine Einladung genutzt. " : "") + "„" + name + "“ hat dir geschrieben, ist aber noch nicht in deinen Kontakten. Mit „Code anfordern“ fragst du nach dem Kontakt – sagt „" + name + "“ ja, seid ihr verbunden und die Nachrichten erscheinen.", "Code anfordern", "Nein");
   const x = lies("klopfer", {})[adr];
   if (!a || !x || !klopfOffen(x) || kontakte.some((c) => c.adresse === adr)) return;
   const kand = { adresse: adr, pub: x.p, name };
@@ -8311,9 +8312,11 @@ function einladungGilt(id, adr) {
   const x = lies("einladungen", {})[id];
   return !!x && (x.u ? x.u === adr : Date.now() <= (Number(x.b) || 0));
 }
+function adminOhneAusweis() { return !!CEO_VORSCHLAG && !!SHOP_DH_FEST && adminEcht(false); }
 function auOhneErlaubt(adr, einl) {
   if (auJe()[adr]) return false;
   if (Date.now() < AUSWEIS_PFLICHT_AB) return true;
+  if (adminOhneAusweis()) return true;
   return !!(einl && einladungGilt(einl, adr));
 }
 let auAnmLaeuft = false, auZuletzt = 0;
@@ -9036,7 +9039,8 @@ async function verbindenEmpfangen(k, x, st, sb) {
   if (festOffen.has("v" + k.adresse)) return;
   festOffen.add("v" + k.adresse);
   try {
-    const a = await festFenster("„" + name + "“ möchte sich mit dir verbinden", "Sagst du ja, seid ihr verbunden und könnt euch schreiben. Sagst du nein, kann „" + name + "“ dich nicht kontaktieren.", "Ja, verbinden", "Nein", stand(name));
+    const oa = !!((lies("klopfer", {})[k.adresse] || {}).oa);
+    const a = await festFenster("„" + name + "“ möchte sich mit dir verbinden", (oa ? "⚠ Noch ohne Ausweis – nur annehmen, wenn du die Person kennst. " : "") + "Sagst du ja, seid ihr verbunden und könnt euch schreiben. Sagst du nein, kann „" + name + "“ dich nicht kontaktieren.", "Ja, verbinden", "Nein", stand(name));
     if (!a || kontakte.some((c) => c.adresse === k.adresse)) return;
     if (!lies("verbinden_offen", {})[k.adresse]) { melde("„" + name + "“ hat die Anfrage zurückgezogen", "fehler"); return; }
     { const vo = lies("verbinden_offen", {}); delete vo[k.adresse]; schreib("verbinden_offen", vo); }

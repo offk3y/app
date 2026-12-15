@@ -629,10 +629,14 @@ window.HILFE_KURIER = {
       if (!sichtbar(f.box)) { if (f.b.classList.contains("im-kopf")) f.b.style.visibility = "hidden"; continue; }
       if (f.feld) {
         const fe = q(f.feld);
+        const geliehen = !!fe && fe.classList.contains("weg") && sichtbar(f.box);
+        if (geliehen) { fe.classList.remove("weg"); fe.style.visibility = "hidden"; }
+        const zurueck = () => { if (geliehen) { fe.classList.add("weg"); fe.style.visibility = ""; } };
         if (fe && sichtbar(fe)) {
           if (f.b.parentNode !== f.box) f.box.appendChild(f.b);
           f.b.classList.add("in-suche", "neben-suche"); f.b.style.transform = "";
           const pb = f.box.getBoundingClientRect(), pr = fe.getBoundingClientRect();
+          zurueck();
           if (rechtsAbstand === null && !document.body.classList.contains("wischt")) {
             const ref = q("#s-haupt .kopf-titel");
             if (ref && sichtbar(ref)) rechtsAbstand = Math.max(0, Math.round(pb.right - (ref.getBoundingClientRect().left - 3.6)));
@@ -643,6 +647,7 @@ window.HILFE_KURIER = {
           f.b.style.visibility = "";
           continue;
         }
+        zurueck();
         if (f.b.parentNode !== f.box) { f.box.appendChild(f.b); f.b.classList.remove("in-suche"); }
       }
       if (f.ecke) { f.b.style.setProperty("left", "auto", "important"); f.b.style.setProperty("right", "4px", "important"); f.b.style.setProperty("top", "2px", "important"); f.b.style.textAlign = "right"; continue; }
