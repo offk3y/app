@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.102.26.K";
+const FASSUNG = "V 1.103.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -442,30 +442,33 @@ const inAlterApp = () => location.hostname === ALTE_APP_HOST;
 function abgelaufenSchirm() {
   if (document.getElementById("gen-schirm")) return;
   const alt = inAlterApp();
+  let weg = false; try { weg = alt && localStorage.getItem("ok_umzug_weg") === "1"; } catch (x) { weg = false; }
   const d = document.createElement("div");
   d.id = "gen-schirm"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
-  d.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;" +
-    "padding:28px 24px;background:#05080d;color:#e8f1ff;font:16px/1.5 system-ui,sans-serif;text-align:center";
-  const w = document.createElement("div"); w.style.cssText = "margin:auto;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:16px";
+  d.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;" +
+    "padding:28px 24px;background:#05080d;color:#e8f1ff;font:17px/1.5 system-ui,sans-serif;text-align:center";
+  const w = document.createElement("div"); w.style.cssText = "margin:auto;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:18px";
   const satz = (t, css) => { const p = document.createElement("p"); p.textContent = t; p.style.cssText = "margin:0;" + (css || ""); return p; };
   const h = document.createElement("h2"); h.textContent = "OFFK3Y zieht um"; h.style.cssText = "margin:0;color:#3cc4f5;font-weight:400;letter-spacing:.06em";
-  w.append(h,
-    satz("Wie von C3O angekündigt, wird OFFK3Y jetzt noch sicherer: Alle wichtigen Schlüssel liegen ab sofort auf einem Rechner, der nie mit dem Internet verbunden ist."),
-    satz("Jede Unterschrift und jeder Befehl kommt nur noch von dort. Unser Server ist nur noch der Briefträger – er kann nichts lesen und nichts fälschen."));
+  w.append(h);
   const k = document.createElement("button"); k.type = "button";
-  k.style.cssText = "padding:12px 26px;border:1px solid #3cc4f5;border-radius:999px;background:none;color:#8fdcff;font:inherit;cursor:pointer";
-  if (alt) {
-    w.append(satz("Diese App wird dafür nicht mehr gebraucht. So geht es weiter:"),
-      satz("1. Im Browser offk3y.de öffnen und die neue App laden.", "text-align:left;align-self:stretch"),
-      satz("2. Installieren und die neue „Notizen“ öffnen – dort schlägt dir OFFK3Y direkt C3O als Kontakt vor. C3O verbindet euch dann wieder miteinander.", "text-align:left;align-self:stretch"),
-      satz("3. Danach diese alte App löschen.", "text-align:left;align-self:stretch"),
-      satz("Echt ist die neue App nur mit diesem Fingerabdruck: C34B 57A0 CD8E 6EAA FE67 DECA 709B 3E1C", "font:12px/1.5 ui-monospace,monospace;color:#8fa3b8;user-select:text;-webkit-user-select:text"));
-    k.textContent = "Alte Daten hier löschen";
-  } else {
-    w.append(satz("Dafür fängt jeder einmal neu an: Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y direkt C3O als Kontakt vor – C3O verbindet euch dann wieder miteinander."));
-    k.textContent = "Neu starten";
+  k.style.cssText = "padding:13px 28px;border:1px solid #3cc4f5;border-radius:999px;background:none;color:#8fdcff;font:inherit;cursor:pointer";
+  if (alt && weg) {
+    w.append(satz("✓ Alte Daten gelöscht."),
+      satz("Jetzt diese App löschen und die neue App auf offk3y.de holen."));
+    d.appendChild(w); document.body.appendChild(d);
+    return;
   }
-  k.onclick = () => { k.disabled = true; kurierDatenLoeschen(); };
+  if (alt) {
+    w.append(satz("Diese App wird nicht mehr gebraucht."),
+      satz("Tippe unten, lösche danach diese App und hol dir die neue auf offk3y.de."));
+    k.textContent = "Alte Daten löschen";
+    k.onclick = () => { k.disabled = true; try { localStorage.setItem("ok_umzug_weg", "1"); } catch (x) {   } kurierDatenLoeschen(); };
+  } else {
+    w.append(satz("Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y C3O als Kontakt vor."));
+    k.textContent = "Neu starten";
+    k.onclick = () => { k.disabled = true; kurierDatenLoeschen(); };
+  }
   w.append(k); d.appendChild(w);
   document.body.appendChild(d);
 }
@@ -5857,6 +5860,7 @@ let laufendeVersion = -1;
 const laufendGemessen = hoechsteVersion().then((v) => { laufendeVersion = v; });
 const istAppHuelle = () => !!(window.NotizenApp && typeof window.NotizenApp.fassung === "function");
 async function neueVersionPruefen() {
+  if (inAlterApp()) return;
   await laufendGemessen;
   const merker = await aktivMerker();
   if (merker) laufendeVersion = merker;
@@ -5895,6 +5899,7 @@ async function pflichtFenster() {
   await fassungUmschalten(); location.reload();
 }
 async function appUpdatePruefen() {
+  if (inAlterApp()) return;
   const A = window.NotizenApp;
   if (!A || typeof A.fassung !== "function" || typeof A.aktualisieren !== "function") return;
   try {
@@ -7832,6 +7837,7 @@ function hinweisFenster(titel, text, art, jaText, aktion, stand) {
   return p;
 }
 async function hinweisFensterJetzt(titel, text, art, jaText, aktion, stand) {
+  if (inAlterApp()) return "";
   while (!startFertig || frageAntwort) await new Promise((r) => setTimeout(r, 400));
   const ok = art === "ok";
   const symbol = ok ? hakenSymbol() : art === "info" ? infoSymbol() : art === "glocke" ? glockeSymbol() : warnSymbol();
