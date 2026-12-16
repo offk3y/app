@@ -119,9 +119,12 @@
     };
     kop.onclick = () => { haltMenueZu(); kopieren(String(jetzt.text || "")); };
     let frisch = true;
-    const frei = () => { document.removeEventListener("pointerup", frei, true); document.removeEventListener("pointercancel", frei, true); setTimeout(() => { frisch = false; m.classList.remove("nt-frisch"); }, 450); };
+    const frei = () => { document.removeEventListener("pointerup", frei, true); document.removeEventListener("pointercancel", frei, true); setTimeout(() => { ohneAuswahl(); frisch = false; m.classList.remove("nt-frisch"); }, 450); };
     document.addEventListener("pointerup", frei, true); document.addEventListener("pointercancel", frei, true);
     m.classList.add("nt-frisch");
+    const ohneAuswahl = () => { try { const sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (x) {   } };
+    ohneAuswahl();
+    for (const a of ["selectstart", "contextmenu"]) h.addEventListener(a, (e) => e.preventDefault());
     for (const k of [bea, pin, kop, loe]) { const f = k.onclick; k.onclick = (e) => { if (frisch) { if (e) { e.preventDefault(); e.stopPropagation(); } return; } f(e); }; }
     m.append(bea, pin, kop, loe); h.appendChild(m);
     h.addEventListener("pointerdown", (e) => { if (e.target === h) { e.preventDefault(); haltMenueZu(); } });
