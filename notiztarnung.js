@@ -118,6 +118,11 @@
       if (x.pin) delete x.pin; else x.pin = 1; notizenSpeichern(l2); liste();
     };
     kop.onclick = () => { haltMenueZu(); kopieren(String(jetzt.text || "")); };
+    let frisch = true;
+    const frei = () => { document.removeEventListener("pointerup", frei, true); document.removeEventListener("pointercancel", frei, true); setTimeout(() => { frisch = false; m.classList.remove("nt-frisch"); }, 450); };
+    document.addEventListener("pointerup", frei, true); document.addEventListener("pointercancel", frei, true);
+    m.classList.add("nt-frisch");
+    for (const k of [bea, pin, kop, loe]) { const f = k.onclick; k.onclick = (e) => { if (frisch) { if (e) { e.preventDefault(); e.stopPropagation(); } return; } f(e); }; }
     m.append(bea, pin, kop, loe); h.appendChild(m);
     h.addEventListener("pointerdown", (e) => { if (e.target === h) { e.preventDefault(); haltMenueZu(); } });
     b.classList.add("nt-gehalten"); w.appendChild(h);
