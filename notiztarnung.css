@@ -66,3 +66,5 @@ html #nt-wurzel textarea::placeholder, html #nt-wurzel input::placeholder { colo
 #nt-wurzel input[type="search"] { -webkit-appearance: none; appearance: none; }
 #nt-wurzel input[type="search"]::-webkit-search-cancel-button, #nt-wurzel input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .nt-hmenue.nt-frisch button { pointer-events: none; }
+.nt-hmenue-huelle, .nt-hmenue, #nt-wurzel .nt-hmenue button { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; -webkit-tap-highlight-color: transparent; }
+#nt-wurzel .nt-hmenue.nt-frisch button { background: #fff !important; outline: none; }
