@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.110.26.K";
+const FASSUNG = "V 1.111.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -52,7 +52,7 @@ const PRAEFIX_PAKET = "BVP1.";
 const ANHANG = "|K";
 const KUERZEL = 8;
 const HOLEN_MS = 5000;
-const HOLEN_RUHIG_MS = 20000;
+const HOLEN_RUHIG_MS = 60000;
 const RUHE_AB_MS = 120000;
 let letzteRegung = Date.now();
 function regung() {
@@ -8437,7 +8437,7 @@ async function kurierWegAnwenden(liste) {
 let updateGefragt = 0;
 let hinweiseZuletzt = 0;
 { const alt = postHolen; postHolen = async function (stumm) { try { await alt(stumm); } finally {
-  if (Date.now() - hinweiseZuletzt >= 20000) { hinweiseZuletzt = Date.now(); hinweiseHolen(); }
+  if (Date.now() - hinweiseZuletzt >= 60000) { hinweiseZuletzt = Date.now(); hinweiseHolen(); }
   try { offcodeAbgleich(); } catch (x) {   }
   if (istOfflineKurier() && Date.now() - updateGefragt > 300000) { updateGefragt = Date.now(); updateKnopf().catch(() => {}); }
 } }; }
@@ -9190,7 +9190,7 @@ async function torWechselMelden() {
   } finally { torMeldetGerade = false; }
 }
 setTimeout(torStandHolen, 3000);
-setInterval(() => { if (!document.hidden) torStandHolen(); }, 30000);
+setInterval(() => { if (!document.hidden) torStandHolen(); }, 120000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) torStandHolen(true); });
 let torZeigenUhr = 0;
 var torGross;
