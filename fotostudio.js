@@ -95,18 +95,20 @@
   }
   const LOOK = { hell: -2, kontrast: 1.25, vign: .55, korn: .35, rgb: 2, code: .2 };
   const NACHT = [[0, 2, 6], [6, 24, 38], [30, 111, 153], [159, 230, 255]], SAUM = { a: [.55, .28, .85], b: [.3, .58, .9] };
+  const NACHT_GOLD = [[6, 3, 0], [38, 24, 6], [153, 102, 28], [255, 228, 154]], SAUM_GOLD = { a: [.9, .6, .18], b: [.85, .7, .3] };
+  const golden = () => !!(S && S.opt && S.opt.gold);
   function verlaufP(l, P) { const p = Math.min(.9999, Math.max(0, l)) * (P.length - 1), i = Math.floor(p), f = p - i, a = P[i], b = P[i + 1]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
   function lookAnwenden(g, W, H) {
     const TON = .42, seed = 4711, d = g.getImageData(0, 0, W, H), p = d.data, q = new Uint8ClampedArray(p), rnd = zufall(seed), cx = W / 2, cy = H * .45;
     const rmax = Math.hypot(Math.max(cx, W - cx), H * .6), ver = Math.round(LOOK.rgb * W / 242), korn = LOOK.korn * 60;
-    const hl = (j) => q[j] * .299 + q[j + 1] * .587 + q[j + 2] * .114;
+    const hl = (j) => q[j] * .299 + q[j + 1] * .587 + q[j + 2] * .114, gold = golden(), PAL = gold ? NACHT_GOLD : NACHT, SM = gold ? SAUM_GOLD : SAUM;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4;
       let r = (p[i] + LOOK.hell - 128) * LOOK.kontrast + 128, gg = (p[i + 1] + LOOK.hell - 128) * LOOK.kontrast + 128, b = (p[i + 2] + LOOK.hell - 128) * LOOK.kontrast + 128;
-      const t = verlaufP((.299 * r + .587 * gg + .114 * b) / 255, NACHT);
+      const t = verlaufP((.299 * r + .587 * gg + .114 * b) / 255, PAL);
       r += (t[0] - r) * TON; gg += (t[1] - gg) * TON; b += (t[2] - b) * TON;
       const l0 = hl(i), da = Math.max(0, hl((y * W + Math.min(W - 1, x + ver)) * 4) - l0) * .5, db = Math.max(0, hl((y * W + Math.max(0, x - ver)) * 4) - l0) * .5;
-      r += da * SAUM.a[0] + db * SAUM.b[0]; gg += da * SAUM.a[1] + db * SAUM.b[1]; b += da * SAUM.a[2] + db * SAUM.b[2];
+      r += da * SM.a[0] + db * SM.b[0]; gg += da * SM.a[1] + db * SM.b[1]; b += da * SM.a[2] + db * SM.b[2];
       const v = Math.min(1, Math.hypot(x - cx, (y - cy) * 1.6) / rmax), f = 1 - LOOK.vign * v * v * 1.3, n = (rnd() - .5) * korn;
       p[i] = r * f + n; p[i + 1] = gg * f + n; p[i + 2] = b * f + n;
     }
@@ -116,7 +118,7 @@
     for (let y = Math.round(sy / 2); y < H; y += sy) for (let x = Math.round(sx / 2); x < W; x += sx) {
       const i = (y * W + x) * 4, l = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) / 255, a = (1 - l) * LOOK.code * .55 * (z() < .8 ? 1 : 0);
       if (a < .04) continue;
-      g.fillStyle = "rgba(60,196,245," + a.toFixed(3) + ")"; g.fillText(HEX[(z() * 16) | 0], x, y);
+      g.fillStyle = (gold ? "rgba(242,181,58," : "rgba(60,196,245,") + a.toFixed(3) + ")"; g.fillText(HEX[(z() * 16) | 0], x, y);
     }
   }
   function leinwand(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
@@ -217,7 +219,8 @@
     g.font = "600 " + gr.toFixed(1) + "px ui-monospace, Menlo, Consolas, monospace"; g.textBaseline = "alphabetic"; g.textAlign = "left";
     const breite = Array.from(txt).reduce((s, ch) => s + g.measureText(ch).width + sp, 0) - sp;
     let x = ox + fw - fw * .04 - breite; const y = oy + fh - fh * .03 - gr * .12;
-    g.shadowColor = "rgba(60,196,245,.9)"; g.shadowBlur = 8 * u; g.fillStyle = "#bfefff";
+    const gold = golden();
+    g.shadowColor = gold ? "rgba(242,181,58,.9)" : "rgba(60,196,245,.9)"; g.shadowBlur = 8 * u; g.fillStyle = gold ? "#ffe49a" : "#bfefff";
     for (const ch of txt) { g.fillText(ch, x, y); x += g.measureText(ch).width + sp; }
     g.shadowColor = "transparent"; g.shadowBlur = 0;
   }
