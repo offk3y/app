@@ -46,7 +46,7 @@
     matchMedia("(display-mode: minimal-ui)").matches)) || navigator.standalone === true || String(document.referrer).startsWith("android-app://") ||
     / OFFK3Y-App\//.test(ua);
   if (installiert) { merken(); return; }
-  if (!(ios || android) || /[?&]browser=1\b/.test(location.search)) return;
+  if (!(ios || android)) return;
   const chrome = /Chrome\/\d/.test(ua) && !/SamsungBrowser|EdgA|OPR|YaBrowser|HuaweiBrowser|MiuiBrowser|HeyTapBrowser|UCBrowser|Firefox/i.test(ua);
   if (android && gemerkt() && !chrome) return;
   const safariV = +((/Version\/(\d+)/.exec(ua) || [])[1] || 0), iosSafari = ios && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);

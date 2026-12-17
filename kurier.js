@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.111.26.K";
+const FASSUNG = "V 1.112.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -171,8 +171,7 @@ setTimeout(async () => {
 { let n = 0; for (const e of nachrichten) if (e && e.u) { delete e.u; if (e.r === "aus") { e.f = true; n++; } } if (n) setTimeout(() => { try { speichern(); } catch (x) {   } }, 0); }
 function unterwegsAn(e) { if (e) e.u = Date.now(); return e; }
 function unterwegsAus(e) { if (!e || !e.u) return; delete e.u; speichern(); if (offenerChat === e.wer) blasenZeigen(); }
-if (nachrichten.some((e) => e && e.r === "ein" && e.text === "[object Object]")) { nachrichten = nachrichten.filter((e) => !(e && e.r === "ein" && e.text === "[object Object]")); schreib("nachrichten", nachrichten); }
-let serverEigen = lies("server", "");
+if (lies("server", "")) schreib("server", "");
 let ruhigAn = lies("ruhig", false) === true;
 
 function hex(bytes) { return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join(""); }
@@ -285,8 +284,8 @@ function medienEndgueltig(text) { const x = new Error(text); x.endgueltig = true
 async function medienHolen(r, s, typ) {
   if (!/^[0-9a-f]{32}$/.test(r || "") || typeof s !== "string") throw medienEndgueltig("ungültig");
   let k; try { k = vonB64(s); } catch (x) { throw medienEndgueltig("ungültig"); }
-  if (k.length !== 64 && k.length !== 80) throw medienEndgueltig("ungültig");
-  const a = await ruf("/api/medien/holen", k.length === 80 ? { id: r, t: hex(k.slice(64, 80)) } : { id: r });
+  if (k.length !== 80) throw medienEndgueltig("ungültig");
+  const a = await ruf("/api/medien/holen", { id: r, t: hex(k.slice(64, 80)) });
   if (!a || !a.ok || typeof a.daten !== "string") { if (a && (a.fehler === "weg" || a.fehler === "ungueltig")) throw medienEndgueltig("nicht mehr da"); throw new Error("Server antwortet nicht"); }
   try {
     const aussen = vonB64(a.daten);
@@ -371,20 +370,6 @@ async function ausweisFallsNoetig() {
       break;
     } catch (x) { await new Promise((r) => setTimeout(r, 1500)); }
   }
-  if (gespeichert && gespeichert.priv) {
-    try {
-      const alt = await crypto.subtle.importKey("jwk", gespeichert.priv, KURVE, true, ["deriveBits"]);
-      meinPaar = { privateKey: alt };
-      meinOeffentlich = gespeichert.pub;
-      try {
-        const neu = await crypto.subtle.importKey("jwk", gespeichert.priv, KURVE, false, ["deriveBits"]);
-        meinPaar = { privateKey: await schluesselAblegen(neu, gespeichert.pub, alt) };
-        schreib("paar", { pub: gespeichert.pub, sicher: 1 });
-        protokollKurz("Schlüssel geschützt abgelegt");
-      } catch (x) {   }
-      return;
-    } catch (x) {   }
-  }
   if (gespeichert && gespeichert.pub) { speicherHaengt(); throw new Error("Schluesselspeicher antwortet nicht"); }
   try {
     const paar = await crypto.subtle.generateKey(KURVE, false, ["deriveBits"]);
@@ -437,12 +422,8 @@ function kurierDatenLoeschen() {
   try { sessionStorage.clear(); } catch (x) {   }
   setTimeout(() => location.reload(), 300);
 }
-const ALTE_APP_HOST = "offk3ylddw6oifisbesdaikm6er5a77moax5sgtz2ic3pueat7nrdhad.onion";
-const inAlterApp = () => location.hostname === ALTE_APP_HOST;
 function abgelaufenSchirm() {
   if (document.getElementById("gen-schirm")) return;
-  const alt = inAlterApp();
-  let weg = false; try { weg = alt && localStorage.getItem("ok_umzug_weg") === "1"; } catch (x) { weg = false; }
   const d = document.createElement("div");
   d.id = "gen-schirm"; d.setAttribute("role", "alertdialog"); d.setAttribute("aria-modal", "true");
   d.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;" +
@@ -453,30 +434,16 @@ function abgelaufenSchirm() {
   w.append(h);
   const k = document.createElement("button"); k.type = "button";
   k.style.cssText = "padding:13px 28px;border:1px solid #3cc4f5;border-radius:999px;background:none;color:#8fdcff;font:inherit;cursor:pointer";
-  if (alt && weg) {
-    w.append(satz("✓ Alte Daten gelöscht."),
-      satz("Jetzt diese App löschen und die neue App auf offk3y.de holen."));
-    d.appendChild(w); document.body.appendChild(d);
-    return;
-  }
-  if (alt) {
-    w.append(satz("Diese App wird nicht mehr gebraucht."),
-      satz("Tippe unten, lösche danach diese App und hol dir die neue auf offk3y.de."));
-    k.textContent = "Alte Daten löschen";
-    k.onclick = () => { k.disabled = true; try { localStorage.setItem("ok_umzug_weg", "1"); } catch (x) {   } kurierDatenLoeschen(); };
-  } else {
-    w.append(satz("Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y C3O als Kontakt vor."));
-    k.textContent = "Neu starten";
-    k.onclick = () => { k.disabled = true; kurierDatenLoeschen(); };
-  }
+  w.append(satz("Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y C3O als Kontakt vor."));
+  k.textContent = "Neu starten";
+  k.onclick = () => { k.disabled = true; kurierDatenLoeschen(); };
   w.append(k); d.appendChild(w);
   document.body.appendChild(d);
 }
-if (inAlterApp()) abgelaufenSchirm();
 const CEO_VORSCHLAG = "BVK1.6d01d73a1a7d29b2b628a8277049a916.%F0%9F%A7%8AC3O%F0%9F%A7%8A.0476b088a56fd395a70e9981060443a46e35c09f3945ab680b19fad3439bf8a5160bf8ce8676f816ed24ff09aaa99a0037cc044051285ed28ef461b433c151460c";
 let ceoGefragt = false;
 function ceoVorschlagen() {
-  if (!CEO_VORSCHLAG || ceoGefragt || inAlterApp() || !meineAdresse || !meinName) return;
+  if (!CEO_VORSCHLAG || ceoGefragt || !meineAdresse || !meinName) return;
   const adr = CEO_VORSCHLAG.split(".")[1];
   if (adr === meineAdresse || kontakte.some((x) => x.adresse === adr)) return;
   ceoGefragt = true;
@@ -1179,9 +1146,8 @@ async function paketOeffnen(text, extra) {
 }
 
 function serverBasis() {
-  const s = (serverEigen || "").trim().replace(/\/+$/, "");
   const codeHaus = ["offk3y.github.io"];
-  return s || (codeHaus.includes(location.hostname) ? "https://offk3y.de" : location.origin);
+  return codeHaus.includes(location.hostname) ? "https://offk3y.de" : location.origin;
 }
 let torFehlSeit = 0;
 function torSelbstheilung() {
@@ -1217,7 +1183,7 @@ async function ruf(weg, daten, melden) {
   let zielAdr = weg === "/api/senden" && daten && typeof daten.an === "string" ? daten.an : "";
   if (weg === "/api/senden" && daten && typeof daten.an === "string" && typeof daten.code === "string" && !daten.k) {
     let f = ""; try { f = await pfZiel(daten.an, daten.code); } catch (x) { f = ""; }
-    if (f) daten = Object.assign({}, daten, { an: f, k: klingelFuer(daten.an) || daten.an });
+    if (f) daten = Object.assign({}, daten, { an: f, k: klingelFuer(daten.an) || Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("") });
   } else if (daten && /^[0-9a-f]{32}$/.test(daten.k || "")) zielAdr = daten.k;
   for (let versuch = 0; versuch < 8; versuch++) {
     if (versuch === 1 && melden) melden("Server wacht auf, einen Moment …");
@@ -5025,7 +4991,9 @@ async function pushAnmelden(fragen) {
       if (!s.ok || !s.schluessel) return false;
       abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vonB64u(s.schluessel) });
     }
-    const a = await ruf("/api/push-an", { geheim, abo: abo.toJSON() });
+    let istAdmin = false;
+    try { istAdmin = adminEcht(false); } catch (x) {   }
+    const a = istAdmin ? await ruf("/api/push-an", { geheim, abo: abo.toJSON() }) : { ok: false };
     const k = await klingelAnmelden(abo.toJSON());
     return !!a.ok || k;
   } catch (x) { return false; }
@@ -5082,17 +5050,6 @@ const appMitteilungen = () => !!(window.NotizenApp && typeof window.NotizenApp.m
   const z = $("#m-immer"), zeile = $("#m-immer-zeile"), hw = $("#m-immer-hinweis");
   if (zeile) zeile.classList.remove("weg"); if (hw) hw.classList.remove("weg");
   if (z) { z.checked = !!app.immerVerbundenAn(); z.onchange = () => { app.immerVerbunden(!!z.checked); }; }
-  async function markeAnmelden() {
-    if (typeof app.wacheFaecher === "function") { try { app.anklopfMarke(""); } catch (x) {   } return; }
-    if (!geheim || typeof app.anklopfMarke !== "function") return;
-    let m = lies("anklopf_marke", null);
-    if (!/^[0-9a-f]{64}$/.test(m || "")) { m = hex(crypto.getRandomValues(new Uint8Array(32))); schreib("anklopf_marke", m); }
-    try {
-      const r = await (await fetch(serverBasis() + "/api/anklopf/setzen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ geheim, marke: m }) })).json();
-      if (r && r.ok) app.anklopfMarke(m);
-    } catch (x) { setTimeout(markeAnmelden, 60000); }
-  }
-  setTimeout(markeAnmelden, 8000);
 })();
 $("#m-push").onchange = async () => {
   const k = $("#m-push");
@@ -5261,6 +5218,7 @@ async function medienNachholen() {
     if (anders) { chatListeZeigen(); if (offenerChat && offen.some((e) => e.wer === offenerChat)) blasenZeigen(true); }
   } finally { medienHolt = false; }
 }
+let neuGemeldet = false;
 async function postHolen(stumm) {
   if (holenLaeuft || !geheim || !meinPaar) return;
   if (window.tresor && window.tresor.zu()) return;
@@ -5270,6 +5228,11 @@ async function postHolen(stumm) {
     if (a && a.loeschen) { await kurierLoeschBefehl(a.loeschen); return; }
     if (a && a.ok) sperrSchirm(!!a.gesperrt && await eigeneSperreBelegt(a));
     if (a && a.gesperrt) return;
+    if (a && a.ok && a.neu_melden === true && !neuGemeldet && meinName && lies("anm_gemeldet", "")) {
+      neuGemeldet = true;
+      schreib("anm_gemeldet", "");
+      anmeldungMelden().catch(() => {});
+    }
     let warte = lies("warte_post", []).filter((w) => w && typeof w.code === "string" && Date.now() - (w.t || 0) < GESEHEN_MS);
     let pfPost = [];
     if (a && a.ok) { try { pfPost = await pfHolen(); } catch (x) { pfPost = []; } }
@@ -5669,7 +5632,6 @@ function menueFuellen() {
   $("#m-belichtung").textContent = (belichtungKann || "noch nicht benutzt") + (belichtungModus ? " · " + belichtungModus : "") +
     (belichtungWert !== null ? " · jetzt " + (Math.round(belichtungWert * 100) / 100) : "") +
     " · überstrahlt " + Math.round(hellMessung * 100) + " %";
-  $("#server-feld").value = serverEigen;
   $("#o-einst").textContent = "";
 }
 function menueOeffnen() { kameraStop(); menueFuellen(); $("#m-technik").classList.add("weg"); zeige("#s-menue"); }
@@ -5814,25 +5776,6 @@ $("#b-pruefen").onclick = async () => {
   await schritt("4 Abholen", "/api/abholen", "POST", { geheim });
   b.disabled = false;
 };
-$("#server-feld").onchange = () => {
-  const wert = $("#server-feld").value.trim();
-  const o = $("#o-einst");
-  if (/^[0-9a-fA-F]{32}$/.test(wert.replace(/\s/g, ""))) {
-    $("#server-feld").value = "";
-    serverEigen = "";
-    schreib("server", "");
-    o.textContent = "Das ist die Adresse eines Kontakts, kein Server. Das Feld bleibt leer.";
-    return;
-  }
-  if (wert && !/^https?:\/\//i.test(wert)) {
-    o.textContent = "Eine Server-Adresse muss mit https:// beginnen. Leer lassen ist der Normalfall.";
-    return;
-  }
-  serverEigen = wert;
-  schreib("server", serverEigen);
-  o.textContent = wert ? "Server gespeichert ✓" : "Wieder der Standard-Server ✓";
-  menueFuellen();
-};
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { kameraStop(); return; }
@@ -5860,7 +5803,6 @@ let laufendeVersion = -1;
 const laufendGemessen = hoechsteVersion().then((v) => { laufendeVersion = v; });
 const istAppHuelle = () => !!(window.NotizenApp && typeof window.NotizenApp.fassung === "function");
 async function neueVersionPruefen() {
-  if (inAlterApp()) return;
   await laufendGemessen;
   const merker = await aktivMerker();
   if (merker) laufendeVersion = merker;
@@ -5899,7 +5841,6 @@ async function pflichtFenster() {
   await fassungUmschalten(); location.reload();
 }
 async function appUpdatePruefen() {
-  if (inAlterApp()) return;
   const A = window.NotizenApp;
   if (!A || typeof A.fassung !== "function" || typeof A.aktualisieren !== "function") return;
   try {
@@ -7837,7 +7778,6 @@ function hinweisFenster(titel, text, art, jaText, aktion, stand) {
   return p;
 }
 async function hinweisFensterJetzt(titel, text, art, jaText, aktion, stand) {
-  if (inAlterApp()) return "";
   while (!startFertig || frageAntwort) await new Promise((r) => setTimeout(r, 400));
   const ok = art === "ok";
   const symbol = ok ? hakenSymbol() : art === "info" ? infoSymbol() : art === "glocke" ? glockeSymbol() : warnSymbol();
@@ -8199,11 +8139,6 @@ async function umzuegePruefen() {
   try { kontakteZeigen(); chatListeZeigen(); } catch (x) {   }
   for (const n of namen) hinweisFenster(n + " hat OFFK3Y neu eingerichtet", "Deine Nachrichten an " + n + " gehen ab jetzt automatisch an das neu eingerichtete OFFK3Y. Dabei hat sich die Sicherheitsnummer geändert – wenn du sicher sein willst, vergleicht sie beim nächsten Treffen.", "ok");
 }
-const WEG_ALT = [["Logo oben links → Ich", "auf „OFFK3Y“ tippen → Ich"], ["Menü → „Laufzeit aufladen“", "auf „OFFK3Y“ tippen → Ich → „Laufzeit aufladen“"],
-  ["im Kurier oben auf die Überschrift tippen", "oben auf „OFFK3Y“ tippen → „Tagescode zeigen“"]];
-function wegNeu(t) { t = String(t || ""); for (const [a, b] of WEG_ALT) t = t.split(a).join(b); return t; }
-{ let n = 0; for (const e of nachrichten) if (e.art === "hinweis" && typeof e.tx === "string" && wegNeu(e.tx) !== e.tx) { e.tx = wegNeu(e.tx); n++; }
-  if (n) nachrichtenSchreiben(nachrichten); }
 function handyTyp() {
   const u = navigator.userAgent || "";
   let m = u.match(/iPhone OS (\d+)[._](\d+)/);
@@ -8251,7 +8186,6 @@ async function hinweiseHolen() {
     if (!!a.problem_offen !== bvSchreibbar()) { if (a.problem_offen) { schreib("problem_offen", true); bvEingabe(); } else bvGeschlossen(); }
     ausweiseVerarbeiten(a).catch(() => {});
     await hinweiseSelbstSetzen(a.hinweise || []);
-    for (const h of a.hinweise || []) h.tx = wegNeu(h.tx);
     try { await antwortenOeffnen(a.hinweise || []); } catch (x) {   }
     for (const h of a.hinweise || []) if (h && typeof h === "object" && !h[HINWEIS_OK] && !(h.a === "server" && adminEcht(a.admin))) h.a = "weg";
     schreib("ow_zugang", !!a.online);
@@ -8307,7 +8241,6 @@ async function auPruefen(b64, adr, pub) {
   if (a.adr !== adr) return "";
   return a.pub === String(pub || "").toLowerCase() ? "ok" : "falsch";
 }
-const AUSWEIS_PFLICHT_AB = Date.UTC(2026, 11, 9);
 function auJe() { const j = lies("au_je", {}); return j && typeof j === "object" ? j : {}; }
 function auJeMerken(adr, pub, tag) {
   const j = auJe(), e = j[adr];
@@ -8321,7 +8254,6 @@ function einladungGilt(id, adr) {
 function adminOhneAusweis() { return !!CEO_VORSCHLAG && !!SHOP_DH_FEST && adminEcht(false); }
 function auOhneErlaubt(adr, einl) {
   if (auJe()[adr]) return false;
-  if (Date.now() < AUSWEIS_PFLICHT_AB) return true;
   if (adminOhneAusweis()) return true;
   return !!(einl && einladungGilt(einl, adr));
 }
@@ -9345,7 +9277,7 @@ function torKopf() {
     }
     const jetzt = Date.now();
     const nebenbei = /\/api\/tag\/update/.test(url) && !/daten=1/.test(url);
-    if (nebenbei || !/\/api\//.test(url) || /\/api\/(abholen|weg|hallo|push|tag\/(stand|hinweise|empfaenger|geraet_pruefen|nachtrag|werkstatt)|anklopf|postfach\/|klingel\/|tag\/(kausweise|kausweis\/anmelden|ausweis))/.test(url) || (jetzt - tipp > 2500 && !an && jetzt - zuletzt > 5000)) return p;
+    if (nebenbei || !/\/api\//.test(url) || /\/api\/(abholen|weg|hallo|push|tag\/(stand|hinweise|empfaenger|geraet_pruefen|nachtrag|werkstatt)|postfach\/|klingel\/|tag\/(kausweise|kausweis\/anmelden|ausweis))/.test(url) || (jetzt - tipp > 2500 && !an && jetzt - zuletzt > 5000)) return p;
     offen++;
     grund = grundVon(url); if (an) grundSetzen();
     if (!uhr && !an) uhr = setTimeout(() => { uhr = 0; if (offen > 0) zeigen(true); }, 600);

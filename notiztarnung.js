@@ -305,7 +305,6 @@
     if (!APP) return;
     try {
       if (typeof APP.tarnungAus === "function") APP.tarnungAus();
-      else APP.tarnungSetzen("", "", JSON.stringify(notizen() || []), en() ? "en" : "de");
     } catch (x) {   }
   }
   const tarnungAn = () => !!tuer() || appSperrt();
