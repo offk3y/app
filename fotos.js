@@ -134,7 +134,7 @@
     if (Math.abs(x) > Math.abs(y)) return x > 0 ? 270 : 90;
     return y < 0 ? 180 : 0;
   }
-  async function kameraAuf(z, vorneWunsch) {
+  async function kameraAuf(z, vorneWunsch, nochmal) {
     ziel = z;
     lageAn();
     vorne = vorneWunsch === undefined ? (z && z.video ? z.ziel !== "oeff" : !!(z && z.profil)) : !!vorneWunsch;
@@ -143,27 +143,37 @@
     const vid = !!(z && z.video && videoMoeglich(z));
     modusZeigen(z);
     const meinLauf = ++lauf;
+    let s = null;
     try {
       const haupt = vorne ? "" : await hauptKameraId();
+      if (meinLauf !== lauf) return;
       const wahl = haupt ? { deviceId: { exact: haupt } } : { facingMode: { ideal: vorne ? "user" : "environment" } };
       if (vid) {
         window.mikroFreigabe = true;
         try {
           const basis = { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 };
           const id = typeof handyMikro === "function" ? await handyMikro() : null;
-          strom = await navigator.mediaDevices.getUserMedia({ video: Object.assign(wahl, VN_KAMERA), audio: id ? Object.assign({ deviceId: { exact: id } }, basis) : basis });
-          const ton = strom.getAudioTracks()[0];
+          s = await navigator.mediaDevices.getUserMedia({ video: Object.assign(wahl, VN_KAMERA), audio: id ? Object.assign({ deviceId: { exact: id } }, basis) : basis });
+          const ton = s.getAudioTracks()[0];
           if (!id && ton && typeof istBtMikro === "function" && istBtMikro(ton)) {
             const id2 = await handyMikro();
-            if (id2) { try { const s2 = await navigator.mediaDevices.getUserMedia({ audio: Object.assign({ deviceId: { exact: id2 } }, basis) }); strom.removeTrack(ton); ton.stop(); strom.addTrack(s2.getAudioTracks()[0]); } catch (x) {   } }
+            if (id2) { try { const s2 = await navigator.mediaDevices.getUserMedia({ audio: Object.assign({ deviceId: { exact: id2 } }, basis) }); s.removeTrack(ton); ton.stop(); s.addTrack(s2.getAudioTracks()[0]); } catch (x) {   } }
           }
         }
         finally { window.mikroFreigabe = false; document.documentElement.classList.remove("kc-vorhang"); }
-      } else strom = await navigator.mediaDevices.getUserMedia({ video: Object.assign(wahl, { width: { ideal: vorne ? 1920 : 3840 }, height: { ideal: vorne ? 1080 : 2160 } }), audio: false });
+      } else s = await navigator.mediaDevices.getUserMedia({ video: Object.assign(wahl, { width: { ideal: vorne ? 1920 : 3840 }, height: { ideal: vorne ? 1080 : 2160 } }), audio: false });
     } catch (x) {
-      melde(vid ? "Kamera oder Mikrofon nicht erlaubt – in den Einstellungen freigeben." : "Kamera nicht erlaubt – in den Einstellungen freigeben. „Aus Fotos“ geht trotzdem.", "fehler");
+      if (meinLauf !== lauf) return;
+      const name = (x && x.name) || "";
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        melde(vid ? "Kamera oder Mikrofon nicht erlaubt – in den Einstellungen freigeben." : "Kamera nicht erlaubt – in den Einstellungen freigeben. „Aus Fotos“ geht trotzdem.", "fehler");
+      } else if (!nochmal) {
+        setTimeout(() => { if (meinLauf === lauf && ziel === z) kameraAuf(z, vorne, true); }, 500);
+      } else melde("Kamera konnte gerade nicht starten – bitte nochmal versuchen. „Aus Fotos“ geht trotzdem.", "fehler");
       return;
     }
+    if (meinLauf !== lauf) { try { s.getTracks().forEach((x) => x.stop()); } catch (x) {   } return; }
+    strom = s;
     video.srcObject = strom;
     try { await video.play(); } catch (x) {   }
     if (vid) leinwandAn();
@@ -309,6 +319,7 @@
     leinwandAus();
     lageAus();
     if (strom) { strom.getTracks().forEach((t) => t.stop()); strom = null; }
+    lauf++;
     video.srcObject = null; fk.classList.add("weg"); fang = null;
   }
   bZu.onclick = () => { kameraZu(); ziel = null; };

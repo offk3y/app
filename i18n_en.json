@@ -1760,7 +1760,8 @@
   "Original ersetzt.": "Original replaced.",
   "Wird gespeichert …": "Saving …",
   "Foto lässt sich nicht öffnen.": "The photo can't be opened.",
-  "Foto nicht gefunden.": "Photo not found."
+  "Foto nicht gefunden.": "Photo not found.",
+  "Kamera konnte gerade nicht starten – bitte nochmal versuchen. „Aus Fotos“ geht trotzdem.": "The camera couldn't start just now – please try again. “From photos” still works."
  },
  "muster": [
   {
