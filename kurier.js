@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.113.26.K";
+const FASSUNG = "V 1.114.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -52,7 +52,7 @@ const PRAEFIX_PAKET = "BVP1.";
 const ANHANG = "|K";
 const KUERZEL = 8;
 const HOLEN_MS = 5000;
-const HOLEN_RUHIG_MS = 60000;
+const HOLEN_RUHIG_MS = 20000;
 const RUHE_AB_MS = 120000;
 let letzteRegung = Date.now();
 function regung() {
@@ -63,8 +63,8 @@ function regung() {
 document.addEventListener("pointerdown", regung, { capture: true, passive: true });
 document.addEventListener("keydown", regung, { capture: true, passive: true });
 const CODE_MAX = 270000;
-const TEXT_MAX = 2000;
-const TON_MAX_MS = 120000;
+const TEXT_MAX = 65000;
+const TON_MAX_MS = 3600000;
 const TON_BITS = 32000;
 const PAKET_GROSS_MAX = 6000000;
 const NACHRICHTEN_MAX = 4000;
@@ -240,6 +240,7 @@ const MEDIEN_MARKEN_MAX = 1000, MEDIEN_KOPIEN_MAX = 20;
 const medienMarken = {};
 function medienMarkeFuer(inhalt, k) {
   try {
+    if (inhalt && typeof inhalt === "object" && typeof inhalt.s === "string" && inhalt.s.startsWith("G1.") && k) return medienMarkeFuerGross(inhalt, k);
     if (!inhalt || typeof inhalt !== "object" || typeof inhalt.r !== "string" || !k || !medienMarken[inhalt.r]) return inhalt;
     const m = medienMarken[inhalt.r];
     let t = m.an[k.adresse];
@@ -277,7 +278,7 @@ async function medienAblegen(blob, n, stunden) {
   const k = new Uint8Array(64); k.set(k1); k.set(k2, 32);
   const s0 = new Uint8Array(80); s0.set(k, 0); s0.set(vonHex(liste[0].t), 64);
   medienMarken[r0] = { k, liste: liste.slice(1), an: {} };
-  const alt = Object.keys(medienMarken); for (let i = 0; i < alt.length - 50; i++) delete medienMarken[alt[i]];
+  const alt = Object.keys(medienMarken); for (let i = 0; i < alt.length - 3000; i++) delete medienMarken[alt[i]];
   return { r: r0, s: b64(s0) };
 }
 function medienEndgueltig(text) { const x = new Error(text); x.endgueltig = true; return x; }
@@ -294,8 +295,51 @@ async function medienHolen(r, s, typ) {
     return new Blob([roh], { type: typ || "application/octet-stream" });
   } catch (x) { throw medienEndgueltig("kaputt"); }
 }
-async function medienVideoSichern(id, r, s, m) { const blob = await medienHolen(r, s, videoTyp(m)); await tonLegen(id, blob); return blob; }
-window.medienAblegen = medienAblegen; window.medienHolen = medienHolen; window.medienVideoSichern = medienVideoSichern;
+async function medienVideoSichern(id, r, s, m, fortschritt) { const blob = await medienHolen(r, s, videoTyp(m), fortschritt); await tonLegen(id, blob); return blob; }
+const STUECK_ROH = 3145728;
+const SENDUNG_MAX = 524288000;
+const INLINE_MAX = 600000;
+async function medienAblegenGross(blob, n, stunden, fortschritt) {
+  if (blob.size <= STUECK_ROH) { const a = await medienAblegen(blob, n, stunden); if (fortschritt) fortschritt(1); return a; }
+  const teile = [];
+  for (let pos = 0; pos < blob.size; pos += STUECK_ROH) {
+    let a = null;
+    for (let versuch = 0; !a; versuch++) {
+      try { a = await medienAblegen(blob.slice(pos, pos + STUECK_ROH), n, stunden); }
+      catch (x) { if (versuch >= 4) throw x; await new Promise((ok) => setTimeout(ok, 4000 * (versuch + 1))); }
+    }
+    teile.push(a);
+    if (fortschritt) { try { fortschritt(Math.min(1, (pos + STUECK_ROH) / blob.size)); } catch (x) {   } }
+  }
+  const roh = new Uint8Array(teile.length * 96);
+  teile.forEach((a, i) => { roh.set(vonHex(a.r), i * 96); roh.set(vonB64(a.s), i * 96 + 16); });
+  return { r: teile[0].r, s: "G1." + b64(roh) };
+}
+function medienMarkeFuerGross(inhalt, k) {
+  const roh = vonB64(inhalt.s.slice(3));
+  if (!roh.length || roh.length % 96) return inhalt;
+  const neu = new Uint8Array(roh);
+  for (let i = 0; i < roh.length; i += 96) {
+    const r = hex(roh.slice(i, i + 16)), eins = medienMarkeFuer({ r, s: b64(roh.slice(i + 16, i + 96)) }, k);
+    if (eins && eins.r && eins.s) { neu.set(vonHex(eins.r), i); neu.set(vonB64(eins.s), i + 16); }
+  }
+  return Object.assign({}, inhalt, { r: hex(neu.slice(0, 16)), s: "G1." + b64(neu) });
+}
+const medienHolenEins = medienHolen;
+async function medienHolenGross(r, s, typ, fortschritt) {
+  if (typeof s !== "string" || !s.startsWith("G1.")) return medienHolenEins(r, s, typ);
+  let roh; try { roh = vonB64(s.slice(3)); } catch (x) { throw medienEndgueltig("ungültig"); }
+  if (!roh.length || roh.length % 96 || roh.length / 96 > 400) throw medienEndgueltig("ungültig");
+  const teile = [], n = roh.length / 96;
+  for (let i = 0; i < n; i++) {
+    teile.push(await medienHolenEins(hex(roh.slice(i * 96, i * 96 + 16)), b64(roh.slice(i * 96 + 16, i * 96 + 96))));
+    if (fortschritt) { try { fortschritt((i + 1) / n); } catch (x) {   } }
+  }
+  return new Blob(teile, { type: typ || "application/octet-stream" });
+}
+medienHolen = medienHolenGross;
+window.medienAblegen = medienAblegen; window.medienAblegenGross = medienAblegenGross; window.medienHolen = medienHolen; window.medienVideoSichern = medienVideoSichern;
+window.SENDUNG_MAX = SENDUNG_MAX; window.INLINE_MAX = INLINE_MAX;
 function blobZuB64(blob) {
   return new Promise((ok, schief) => {
     const r = new FileReader();
@@ -1741,7 +1785,7 @@ function fuerGeraetEintrag(e) {
   if (e.art === "geheim") { delete n.x; n.h = (e.code || "").slice(-16) || e.ch || ""; }
   if (e.art === "sprache") n.x = "Sprachnachricht" + (e.d ? " · " + dauerText(e.d) : "");
   else if (e.art === "bild") n.x = (e.tarn ? "Getarntes Foto" : "Foto") + (e.text ? " · " + e.text : "");
-  else if (e.art === "video") n.x = "Videonotiz · " + dauerText(e.d) + (e.text ? " · " + e.text : "");
+  else if (e.art === "video") n.x = "Video · " + dauerText(e.d) + (e.text ? " · " + e.text : "");
   return n;
 }
 function fuerGeraetPasst(e) {
@@ -2827,7 +2871,7 @@ function vorschauText(e) {
   if (e.art === "spiel") return e.text || "";
   if (e.art === "sprache") return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + "Sprachnachricht " + dauerText(e.d);
   if (e.art === "offcode") return e.r === "aus" ? "Du: Kontakt fürs OFFK3Y-Gerät gesendet" : "Kontakt fürs OFFK3Y-Gerät";
-  if (e.art === "video") return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + "🎥 Videonotiz " + dauerText(e.d) + (e.text ? " – " + e.text : "");
+  if (e.art === "video") return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + "🎥 Video " + dauerText(e.d) + (e.text ? " – " + e.text : "");
   if (e.art === "bild") return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + (e.tarn && window.tarnFotoText ? window.tarnFotoText(e) : "📷 Foto" + (e.text ? " – " + e.text : ""));
   if (e.verdeckt) return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + (window.tarnVorschau ? window.tarnVorschau(e.text || "", e.mid || "") : "🔒 Verdeckte Nachricht");
   return (e.r === "aus" ? "Du: " : e.von ? nameVon(e.von, e.wer) + ": " : "") + (e.text || "");
@@ -3003,7 +3047,7 @@ function oeffListeZeigen() {
       c.classList.add("mit-foto");
       const reihe = document.createElement("div"); reihe.className = "oeff-foto-reihe"; r.appendChild(reihe);
       if (window.fotoOeff) window.fotoOeff(reihe, e);
-      const tx = document.createElement("p"); tx.className = "oeff-t" + (e.text ? "" : " nur-klein"); tx.textContent = e.text || (e.video ? "Videonotiz" : "Foto"); reihe.appendChild(tx);
+      const tx = document.createElement("p"); tx.className = "oeff-t" + (e.text ? "" : " nur-klein"); tx.textContent = e.text || (e.video ? "Video" : "Foto"); reihe.appendChild(tx);
       tx.addEventListener("click", (ev) => { const f = reihe.querySelector(".oeff-foto"); if (c.classList.contains("gross") && f) { ev.stopPropagation(); f.click(); } });
     } else if (e.text != null) {
       const tx = document.createElement("p"); tx.className = "oeff-t"; tx.textContent = e.text; r.appendChild(tx);
@@ -4548,6 +4592,11 @@ document.addEventListener("focusout", (e) => {
 document.addEventListener("click", (e) => {
   if (Date.now() < tastaturZuBis) { e.preventDefault(); e.stopPropagation(); tastaturZuBis = 0; }
 }, true);
+async function tonInhalt(blob, dauer, fxName, n) {
+  const i = { d: dauer, m: blob.type || "audio/webm", fx: fxName || "" };
+  if (blob.size <= INLINE_MAX) { i.b = await blobZuB64(blob); return i; }
+  const a = await medienAblegenGross(blob, n, 192); i.r = a.r; i.s = a.s; return i;
+}
 async function tonSenden(adr, blob, dauer, fxName) {
   const grp = gruppeVon(adr);
   if (grp) {
@@ -4556,7 +4605,7 @@ async function tonSenden(adr, blob, dauer, fxName) {
     speichern();
     if (offenerChat === adr) blasenZeigen();
     let nicht = null;
-    try { nicht = (await anGruppeWer(grp, "s", { b: await blobZuB64(blob), d: dauer, m: blob.type || "audio/webm", fx: fxName || "" }, e.mid)).nicht; } catch (x) {   }
+    try { nicht = (await anGruppeWer(grp, "s", await tonInhalt(blob, dauer, fxName, grp.m.length), e.mid)).nicht; } catch (x) {   }
     if (!nicht || nicht.length) { e.f = true; e.na = nicht || grp.m.slice(); speichern(); if (offenerChat === adr) blasenZeigen(); }
     unterwegsAus(e);
     chatListeZeigen();
@@ -4569,7 +4618,7 @@ async function tonSenden(adr, blob, dauer, fxName) {
   speichern();
   if (offenerChat === k.adresse) blasenZeigen();
   try {
-    const paket = await paketBauen(k, "s", { b: await blobZuB64(blob), d: dauer, m: blob.type || "audio/webm", fx: fxName || "" }, null, e.mid);
+    const paket = await paketBauen(k, "s", await tonInhalt(blob, dauer, fxName, 1), null, e.mid);
     if (!paket || paket.length > PAKET_GROSS_MAX) throw new Error("zu groß");
     const antwort = await ruf("/api/senden", { an: k.adresse, code: paket });
     if (!antwort.ok) throw new Error(antwort.fehler || "abgelehnt");
@@ -4626,7 +4675,7 @@ async function kurierDetails(e) {
   const nd = window.nachrichtDetails; if (!nd || !e) return;
   const aus = e.r === "aus", g = gruppeVon(e.wer), sd = e.sd || (aus && e.mid ? sdFertig.get(e.mid) : null) || null;
   const chatName = nameVon(e.wer), wer = !aus && g && e.von ? nameVon(e.von, e.wer) : chatName, geheim = e.art === "geheim";
-  const art = { text: "Nachricht", sprache: "Sprachnachricht", bild: "Foto", video: "Videonotiz", geheim: "Codec-Nachricht" }[e.art] || "Nachricht";
+  const art = { text: "Nachricht", sprache: "Sprachnachricht", bild: "Foto", video: "Video", geheim: "Codec-Nachricht" }[e.art] || "Nachricht";
   const ende = (e.t || Date.now()) + (geheim ? QRYPTO_MS : NORMAL_MS);
   const d = { titel: (aus ? "Gesendet · " : "Empfangen · ") + art, unter: (aus ? "an " : "von ") + wer + " · " + nd.datum(e.t) };
   if (!sd) {
@@ -4685,7 +4734,7 @@ async function nochmalSenden(e) {
     art = "s"; inhalt = { b: await blobZuB64(blob), d: e.d || 0, m: blob.type || "audio/webm", fx: e.fx || "" };
   } else if (e.art === "bild" || e.art === "video") {
     let m = null; try { m = window.medienNochmal ? await window.medienNochmal(e, g ? (nur || g.m).length : 1) : null; } catch (x) { m = null; }
-    if (!m) { melde(e.art === "video" ? "Die Videonotiz ist nicht mehr da – bitte neu aufnehmen" : "Das Foto ist nicht mehr da – bitte neu senden", "fehler"); return; }
+    if (!m) { melde(e.art === "video" ? "Das Video ist nicht mehr da – bitte neu aufnehmen" : "Das Foto ist nicht mehr da – bitte neu senden", "fehler"); return; }
     art = m.art; inhalt = m.inhalt;
   } else if (e.art === "geheim" && (e.code || (e.cg && await codeNachladen(e)))) { art = "g"; inhalt = e.code; }
   else return;
@@ -4727,7 +4776,7 @@ async function oeffNochmal(e) {
   let art = "o", inhalt = e.text != null ? e.text : e.code;
   if (e.bild || e.video) {
     let m = null; try { m = window.medienNochmal ? await window.medienNochmal(e, e.na.length, true) : null; } catch (x) { m = null; }
-    if (!m) { melde(e.video ? "Die Videonotiz ist nicht mehr da – nochmal senden geht nicht" : "Das Foto ist nicht mehr da – nochmal senden geht nicht", "fehler"); return; }
+    if (!m) { melde(e.video ? "Das Video ist nicht mehr da – nochmal senden geht nicht" : "Das Foto ist nicht mehr da – nochmal senden geht nicht", "fehler"); return; }
     art = m.art; inhalt = m.inhalt;
   }
   nochmalLaeuft = true; melde("Sende nochmal …", "ok");
@@ -5279,8 +5328,8 @@ async function postHolen(stumm) {
             if (!abgelegt) await tonLegen(vid, new Blob([vonB64(auf.inhalt.b)], { type: videoTyp(auf.inhalt.m) }));
             if (mitBild) await tonLegen(pid, new Blob([vonB64(auf.inhalt.p)], { type: "image/jpeg" }));
           } catch (x) { continue; }
-          oeffentlich.push({ id: "o" + nr, von: auf.k.adresse, text: String(auf.inhalt.x || "").slice(0, 1000), bild: mitBild ? pid : undefined, video: vid,
-            d: Math.min(60000, Number(auf.inhalt.d) || 0), w: Number(auf.inhalt.w) || 0, h: Number(auf.inhalt.h) || 0, t, neu: true, mid: auf.mid,
+          oeffentlich.push({ id: "o" + nr, von: auf.k.adresse, text: String(auf.inhalt.x || "").slice(0, 65000), bild: mitBild ? pid : undefined, video: vid,
+            d: Math.min(3600000, Number(auf.inhalt.d) || 0), w: Number(auf.inhalt.w) || 0, h: Number(auf.inhalt.h) || 0, t, neu: true, mid: auf.mid,
             vr: abgelegt ? String(auf.inhalt.r) : undefined, vs: abgelegt ? String(auf.inhalt.s || "") : undefined, vm: abgelegt ? String(auf.inhalt.m || "") : undefined });
           schreib("oeffentlich", oeffentlich); neue++; neuBeitr++;
         }
@@ -5303,7 +5352,7 @@ async function postHolen(stumm) {
           oeffentlich.push({ id: "o" + Date.now() + Math.floor(Math.random() * 1000), von: auf.k.adresse, code: auf.inhalt, t, neu: true, mid: auf.mid });
           schreib("oeffentlich", oeffentlich); neue++; neuBeitr++;
         } else if (!auf.inhalt.startsWith(PRAEFIX_OEFF) && auf.inhalt.trim()) {
-          oeffentlich.push({ id: "o" + Date.now() + Math.floor(Math.random() * 1000), von: auf.k.adresse, text: auf.inhalt.slice(0, 1000), t, neu: true, mid: auf.mid });
+          oeffentlich.push({ id: "o" + Date.now() + Math.floor(Math.random() * 1000), von: auf.k.adresse, text: auf.inhalt.slice(0, 65000), t, neu: true, mid: auf.mid });
           schreib("oeffentlich", oeffentlich); neue++; neuBeitr++;
         }
         continue;
@@ -5344,9 +5393,9 @@ async function postHolen(stumm) {
       if (auf && auf.art === "codecinfo") continue;
       const sdE = auf && auf.sd ? Object.assign({ sa: p.t || undefined, an: Date.now(), g: String(p.code || "").length, pf: p.alt ? undefined : p.pf ? 1 : 0 }, auf.sd) : undefined;
       if (auf && auf.art === "sprache") {
-        if (!auf.inhalt || typeof auf.inhalt.b !== "string") continue;
+        if (!auf.inhalt || (typeof auf.inhalt.b !== "string" && typeof auf.inhalt.r !== "string")) continue;
         const e = merken({ wer: wohin, von, r: "ein", art: "sprache", d: Number(auf.inhalt.d) || 0, t, neu: true, mid: auf.mid, fx: FX_NAMEN[auf.inhalt.fx] ? auf.inhalt.fx : undefined, sd: sdE });
-        try { await tonLegen(e.id, new Blob([vonB64(auf.inhalt.b)], { type: String(auf.inhalt.m || "audio/webm") })); }
+        try { await tonLegen(e.id, typeof auf.inhalt.b === "string" ? new Blob([vonB64(auf.inhalt.b)], { type: String(auf.inhalt.m || "audio/webm") }) : await medienHolen(String(auf.inhalt.r), String(auf.inhalt.s || ""), String(auf.inhalt.m || "audio/webm"))); }
         catch (x) { e.kaputt = true; }
       } else if (auf && auf.art === "bild") {
         if (!auf.inhalt || (typeof auf.inhalt.b !== "string" && typeof auf.inhalt.r !== "string")) continue;
@@ -5357,7 +5406,7 @@ async function postHolen(stumm) {
         if (!auf.inhalt || (typeof auf.inhalt.b !== "string" && typeof auf.inhalt.r !== "string")) continue;
         const abgelegt = typeof auf.inhalt.b !== "string";
         const e = merken({ wer: wohin, von, r: "ein", art: "video", text: String(auf.inhalt.x || "").slice(0, 1000), w: Number(auf.inhalt.w) || 0, h: Number(auf.inhalt.h) || 0,
-          d: Math.min(60000, Number(auf.inhalt.d) || 0), t, neu: true, mid: auf.mid, sd: sdE,
+          d: Math.min(3600000, Number(auf.inhalt.d) || 0), t, neu: true, mid: auf.mid, sd: sdE,
           vr: abgelegt ? String(auf.inhalt.r) : undefined, vs: abgelegt ? String(auf.inhalt.s || "") : undefined, vm: abgelegt ? String(auf.inhalt.m || "") : undefined });
         try {
           if (!abgelegt) await tonLegen(e.id, new Blob([vonB64(auf.inhalt.b)], { type: videoTyp(auf.inhalt.m) }));
@@ -8369,7 +8418,7 @@ async function kurierWegAnwenden(liste) {
 let updateGefragt = 0;
 let hinweiseZuletzt = 0;
 { const alt = postHolen; postHolen = async function (stumm) { try { await alt(stumm); } finally {
-  if (Date.now() - hinweiseZuletzt >= 60000) { hinweiseZuletzt = Date.now(); hinweiseHolen(); }
+  if (Date.now() - hinweiseZuletzt >= 20000) { hinweiseZuletzt = Date.now(); hinweiseHolen(); }
   try { offcodeAbgleich(); } catch (x) {   }
   if (istOfflineKurier() && Date.now() - updateGefragt > 300000) { updateGefragt = Date.now(); updateKnopf().catch(() => {}); }
 } }; }
@@ -9122,7 +9171,7 @@ async function torWechselMelden() {
   } finally { torMeldetGerade = false; }
 }
 setTimeout(torStandHolen, 3000);
-setInterval(() => { if (!document.hidden) torStandHolen(); }, 120000);
+setInterval(() => { if (!document.hidden) torStandHolen(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) torStandHolen(true); });
 let torZeigenUhr = 0;
 var torGross;
