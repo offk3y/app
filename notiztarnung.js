@@ -246,7 +246,7 @@
       feld.blur(); liste();
     };
     spe.onclick = () => fertig(true);
-    zur.onclick = () => fertig(true);
+    zur.onclick = () => { feld.blur(); const e = namekopf.querySelector("input"); if (e) e.blur(); liste(); };
     loe.onclick = () => { if (aktuelle.id) loeschenFragen(aktuelle.id); };
   }
   async function tuerPaarPruefen(name, text) {

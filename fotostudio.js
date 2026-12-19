@@ -250,6 +250,7 @@
 #fst .fst-regler output{font:500 12px ui-monospace,Menlo,monospace;width:44px;text-align:right;flex:none}
 #fst input[type=range]{flex:1;min-width:0;accent-color:var(--ok-eis,#f2b53a);height:32px;margin:0;padding:0;background:none;border:0}
 #fst .fst-thumb{flex:none;width:60px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#fst button{touch-action:manipulation}
 #fst .fst-thumb canvas{width:56px;height:56px;display:block;border:1px solid rgba(242,181,58,.16)}
 #fst .fst-thumb.an canvas{border:2px solid var(--ok-eis,#f2b53a)}
 #fst .fst-thumb small{font:500 9px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(251,243,226,.62)}#fst .fst-thumb.an small{color:var(--ok-eis-hell,#ffe49a)}
@@ -342,6 +343,7 @@
       h = '<div class="fst-reihe" style="flex-wrap:wrap">' + RAHMEN.map((r) => '<button type="button" class="fst-chip' + (Z.rahmen === r[0] ? " an" : "") + '" data-rahmen="' + r[0] + '">' + r[1] + "</button>").join("") + "</div>";
     }
     D.tafel.innerHTML = h;
+    if (D.tabs.childElementCount === TABS.length) { D.tabs.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("an", b.dataset.tab === S.tab)); } else
     D.tabs.innerHTML = TABS.map((t) => '<button type="button" class="fst-sym' + (S.tab === t[0] ? " an" : "") + '" data-tab="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + "</svg><small>" + t[1] + "</small></button>").join("");
     D.tabs.scrollLeft = merkW;
     if (gleich) { D.tafel.querySelectorAll(".fst-reihe").forEach((r, i) => { if (merkL[i]) r.scrollLeft = merkL[i]; }); D.tafel.scrollTop = merkT; }
@@ -354,8 +356,11 @@
     const naechstes = () => {
       if (!S || S.tab !== "filter" || i >= ziele.length) return;
       const c = ziele[i++]; if (!c.isConnected) return;
+      const fertigBild = (S.vfCache || (S.vfCache = {}))[c.dataset.vf];
+      if (fertigBild) { c.getContext("2d").drawImage(fertigBild, 0, 0, 112, 112); naechstes(); return; }
       const Z = Object.assign(leer(), { filter: c.dataset.vf, format: "11" }), q = quelleFuer(klein, Z), r = rendern(q, Z, 112, {});
       c.getContext("2d").drawImage(r.c, 0, 0, 112, 112); r.c.width = r.c.height = 0;
+      const kopie = document.createElement("canvas"); kopie.width = kopie.height = 112; kopie.getContext("2d").drawImage(c, 0, 0); S.vfCache[c.dataset.vf] = kopie;
       setTimeout(naechstes, 0);
     };
     naechstes();
