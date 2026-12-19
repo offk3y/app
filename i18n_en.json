@@ -1777,7 +1777,9 @@
   "Dieses Video ist nicht mehr verfügbar.": "This video is no longer available.",
   "Hochladen hat nicht geklappt – bitte nochmal": "Upload didn't work – please try again",
   "1 Video ist länger als 10 Minuten – bitte einzeln auswählen und kürzen.": "1 video is longer than 10 minutes – please select it on its own and trim it.",
-  "1 Datei ließ sich nicht öffnen.": "1 file couldn't be opened."
+  "1 Datei ließ sich nicht öffnen.": "1 file couldn't be opened.",
+  "Weitwinkel": "Wide angle",
+  "Normale Kamera": "Normal camera"
  },
  "muster": [
   {

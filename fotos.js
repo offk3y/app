@@ -97,8 +97,14 @@
   const lwG = lw.getContext("2d");
   document.body.appendChild(fk);
   let strom = null, ziel = null, zoomF = 1, hwZoom = null, fang = null, torch = false, blitzFoto = false, licht = false, fotoGr = null, lauf = 0, vorne = false;
+  let weitAn = false, weitIds = null, weitNr = 0, linseLaeuft = false;
+  const bWeit = el("button", "fk-weit weg", "0,5×"); bWeit.type = "button"; bWeit.setAttribute("aria-label", "Weitwinkel"); fk.appendChild(bWeit);
   function zoomZeigen() { zoomAnz.textContent = zoomF.toFixed(1).replace(".", ",") + "×"; zoomAnz.classList.toggle("an", zoomF > 1.05); }
   function zoomSetzen(f) {
+    if (!linseLaeuft && !vorne && strom) {
+      if (!weitAn && f < 0.85 && weitIds && weitIds.length) { linseSetzen(true); return; }
+      if (weitAn && f > 1.5) { linseSetzen(false); return; }
+    }
     const max = hwZoom ? hwZoom.max : 5, min = hwZoom ? Math.max(1, hwZoom.min) : 1;
     zoomF = Math.min(max, Math.max(min, f));
     const t = strom && strom.getVideoTracks()[0];
@@ -137,11 +143,12 @@
   async function kameraAuf(z, vorneWunsch, nochmal) {
     ziel = z;
     lageAn();
-    vorne = vorneWunsch === undefined ? (z && z.video ? z.ziel !== "oeff" : !!(z && z.profil)) : !!vorneWunsch;
+    vorne = vorneWunsch === undefined ? (z && z.video ? false : !!(z && z.profil)) : !!vorneWunsch;
     try { if (typeof kameraStop === "function") kameraStop(); } catch (x) {   }
     fk.classList.remove("weg"); zoomF = 1; hwZoom = null; fang = null; torch = false; blitzFoto = false; licht = false; fotoGr = null; video.style.transform = vorne ? "scaleX(-1)" : ""; zoomZeigen(); blitzZeigen();
     const vid = !!(z && z.video && videoMoeglich(z));
     modusZeigen(z);
+    weitAn = false; weitNr = 0; fokusPunkt = false; fokusRing.classList.add("weg"); bWeit.classList.add("weg");
     const meinLauf = ++lauf;
     let s = null;
     try {
@@ -182,6 +189,7 @@
     await faehigkeiten(t);
     for (const ms of [600, 1800]) setTimeout(() => { if (meinLauf === lauf && strom) faehigkeiten(strom.getVideoTracks()[0]); }, ms);
     if (!vorne && !vid) setTimeout(() => { if (meinLauf === lauf && strom) hauptKamera(meinLauf); }, 900);
+    if (!vorne) weitwinkelSuchen().then(() => { if (meinLauf === lauf && strom) weitZeigen(); });
   }
   const VN_KAMERA = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } };
   let maler = 0;
@@ -213,8 +221,8 @@
       if (!strom) { s2.getTracks().forEach((x) => x.stop()); return; }
       const ton = strom.getAudioTracks();
       strom.getVideoTracks().forEach((x) => x.stop());
-      vorne = neu; strom = new MediaStream(s2.getVideoTracks().concat(ton));
-      video.srcObject = strom; hwZoom = null; zoomF = 1; torch = false; licht = false; zoomSetzen(1); blitzZeigen();
+      vorne = neu; weitAn = false; weitNr = 0; fokusPunkt = false; fokusRing.classList.add("weg"); strom = new MediaStream(s2.getVideoTracks().concat(ton));
+      video.srcObject = strom; hwZoom = null; zoomF = 1; torch = false; licht = false; zoomSetzen(1); blitzZeigen(); if (vorne) weitZeigen(); else weitwinkelSuchen().then(() => weitZeigen());
       try { await video.play(); } catch (x) {   }
       faehigkeiten(strom.getVideoTracks()[0]);
     } catch (x) { melde("Kamera ließ sich nicht wechseln.", "fehler"); }
@@ -231,7 +239,7 @@
   }
   function modusWechseln(vid) {
     if (!ziel || rec || !!ziel.video === vid) return;
-    const z = ziel, v = vid ? z.ziel !== "oeff" : vorne; z.video = vid; kameraZu(); kameraAuf(z, v);
+    const z = ziel, v = vid ? false : vorne; z.video = vid; kameraZu(); kameraAuf(z, v);
   }
   bmFoto.onclick = (e) => { e.stopPropagation(); modusWechseln(false); };
   bmVideo.onclick = (e) => { e.stopPropagation(); modusWechseln(true); };
@@ -286,7 +294,7 @@
   }
   async function hauptKameraId() { return (await hauptRueckKamera()) || ""; }
   async function hauptKamera(meinLauf) {
-    if (torch || blitzFoto || !navigator.mediaDevices.enumerateDevices) return;
+    if (torch || blitzFoto || weitAn || linseLaeuft || !navigator.mediaDevices.enumerateDevices) return;
     const akt = strom && strom.getVideoTracks()[0]; let aktId = ""; try { aktId = akt.getSettings().deviceId || ""; } catch (x) {   }
     let alle = []; try { alle = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput"); } catch (x) { return; }
     const hinten = alle.filter((d) => /back|rück|rueck|environment|hinten/i.test(d.label));
@@ -306,6 +314,109 @@
     await faehigkeiten(t2);
     setTimeout(() => { if (meinLauf === lauf && strom) faehigkeiten(strom.getVideoTracks()[0]); }, 700);
   }
+  async function weitwinkelSuchen() {
+    if (weitIds) return weitIds;
+    try {
+      const haupt = await hauptKameraId();
+      const fm = (c) => (c && c.facingMode) || [];
+      const alle = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput" && d.label && d.deviceId !== haupt);
+      const hinten = [];
+      for (const d of alle) {
+        let c = null; try { c = d.getCapabilities ? d.getCapabilities() : null; } catch (x) { c = null; }
+        if (fm(c).includes("user") || (!fm(c).includes("environment") && !/back|rück|rueck|hinten|environment|rear/i.test(d.label))) continue;
+        const fest = !!(c && c.focusMode && c.focusMode.length && c.focusMode.indexOf("continuous") < 0);
+        const lampe = !!(c && c.torch);
+        hinten.push({ id: d.deviceId, wert: (fest ? 2 : 0) + (lampe ? 0 : 1), nr: +((d.label.match(/(\d+)/) || [0, 99])[1]) });
+      }
+      hinten.sort((a, b) => (b.wert - a.wert) || (a.nr - b.nr));
+      const gemerkt = lies("weitwinkel1", "");
+      weitIds = hinten.map((h) => h.id).sort((a, b) => (b === gemerkt) - (a === gemerkt));
+    } catch (x) { weitIds = []; }
+    return weitIds;
+  }
+  function weitZeigen() {
+    const da = !vorne && weitIds && weitIds.length > 0;
+    bWeit.classList.toggle("weg", !da); bWeit.classList.toggle("an", weitAn);
+    bWeit.textContent = weitAn ? "1×" : "0,5×"; bWeit.setAttribute("aria-label", weitAn ? "Normale Kamera" : "Weitwinkel");
+  }
+  async function linseSetzen(weit, naechste) {
+    if (linseLaeuft || vorne || !strom) return;
+    const ids = await weitwinkelSuchen(); if (weit && !ids.length) return;
+    linseLaeuft = true;
+    const meinLauf = lauf, vid = !!(ziel && ziel.video);
+    if (weit && naechste && weitAn) weitNr = (weitNr + 1) % ids.length;
+    const id = weit ? ids[weitNr % ids.length] : await hauptKameraId();
+    const alt = strom.getVideoTracks()[0]; let altId = ""; try { altId = alt.getSettings().deviceId || ""; } catch (x) {   }
+    const groesse = vid ? VN_KAMERA : { width: { ideal: 3840 }, height: { ideal: 2160 } };
+    let s2 = null;
+    try {
+      if (licht && torch && alt) { try { await alt.applyConstraints({ advanced: [{ torch: false }] }); } catch (x) {   } }
+      strom.getVideoTracks().forEach((x) => x.stop());
+      s2 = await navigator.mediaDevices.getUserMedia({ video: Object.assign(id ? { deviceId: { exact: id } } : { facingMode: { ideal: "environment" } }, groesse), audio: false });
+    } catch (x) {
+      try { s2 = await navigator.mediaDevices.getUserMedia({ video: Object.assign(altId ? { deviceId: { exact: altId } } : { facingMode: { ideal: "environment" } }, groesse), audio: false }); weit = weitAn; } catch (y) { s2 = null; }
+    }
+    if (!s2 || meinLauf !== lauf || !strom) { if (s2) s2.getTracks().forEach((x) => x.stop()); linseLaeuft = false; return; }
+    strom = new MediaStream(s2.getVideoTracks().concat(strom.getAudioTracks()));
+    video.srcObject = strom; try { await video.play(); } catch (x) {   }
+    weitAn = !!weit; if (weitAn && id) schreib("weitwinkel1", id);
+    hwZoom = null; zoomF = 1; torch = false; blitzFoto = false; fotoGr = null;
+    const t = strom.getVideoTracks()[0];
+    if (!vid && window.ImageCapture) { try { fang = new ImageCapture(t); } catch (x) { fang = null; } }
+    zoomSetzen(1); fokusZurueck();
+    await faehigkeiten(t);
+    if (licht && torch) { try { await t.applyConstraints({ advanced: [{ torch: true }] }); } catch (x) {   } }
+    else if (!torch) licht = false;
+    blitzZeigen(); weitZeigen();
+    setTimeout(() => { if (meinLauf === lauf && strom) faehigkeiten(strom.getVideoTracks()[0]); }, 700);
+    linseLaeuft = false;
+  }
+  bWeit.onclick = (e) => { e.stopPropagation(); linseSetzen(!weitAn); };
+  bWeit.addEventListener("contextmenu", (e) => { e.preventDefault(); if (weitAn) linseSetzen(true, true); });
+
+  const fokusRing = el("i", "fk-fokus weg"); fk.appendChild(fokusRing);
+  let fokusSeit = 0, fokusPunkt = false, ruhe = null;
+  function fokusZurueck() {
+    if (!fokusPunkt) return; fokusPunkt = false; fokusRing.classList.add("weg");
+    const t = strom && strom.getVideoTracks()[0]; if (!t || !t.getCapabilities) return;
+    let c = {}; try { c = t.getCapabilities() || {}; } catch (x) { c = {}; }
+    const z = {};
+    if ("pointsOfInterest" in c) z.pointsOfInterest = [{ x: 0.5, y: 0.5 }];
+    if (c.focusMode && c.focusMode.indexOf("continuous") >= 0) z.focusMode = "continuous";
+    if (c.exposureMode && c.exposureMode.indexOf("continuous") >= 0) z.exposureMode = "continuous";
+    if (Object.keys(z).length) t.applyConstraints({ advanced: [z] }).catch(() => {   });
+  }
+  function fokusTippen(ev) {
+    const t = strom && strom.getVideoTracks()[0]; if (!t || !t.getCapabilities) return;
+    let c = {}; try { c = t.getCapabilities() || {}; } catch (x) { c = {}; }
+    const fl = ziel && ziel.video && !lw.classList.contains("weg") ? lw : video, r = fl.getBoundingClientRect();
+    const bw = fl === lw ? lw.width : video.videoWidth, bh = fl === lw ? lw.height : video.videoHeight; if (!bw || !bh || !r.width) return;
+    const fuell = fl === lw ? Math.min(r.width / bw, r.height / bh) : Math.max(r.width / bw, r.height / bh);
+    let x = (ev.clientX - r.left - (r.width - bw * fuell) / 2) / (bw * fuell), y = (ev.clientY - r.top - (r.height - bh * fuell) / 2) / (bh * fuell);
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    if (vorne) x = 1 - x;
+    const z = {};
+    if ("pointsOfInterest" in c) z.pointsOfInterest = [{ x, y }];
+    if (c.focusMode && c.focusMode.indexOf("single-shot") >= 0) z.focusMode = "single-shot";
+    else if (c.focusMode && c.focusMode.indexOf("continuous") >= 0) z.focusMode = "continuous";
+    if ("pointsOfInterest" in c && c.exposureMode && c.exposureMode.indexOf("continuous") >= 0) z.exposureMode = "continuous";
+    if (!Object.keys(z).length) return;
+    t.applyConstraints({ advanced: [z] }).catch(() => {   });
+    fokusPunkt = true; fokusSeit = Date.now(); ruhe = null;
+    fokusRing.style.left = ev.clientX + "px"; fokusRing.style.top = ev.clientY + "px";
+    fokusRing.classList.remove("weg"); fokusRing.classList.remove("blink"); void fokusRing.offsetWidth; fokusRing.classList.add("blink");
+  }
+  let tipp = null;
+  fk.addEventListener("pointerdown", (e) => { tipp = e.isPrimary && (e.target === video || e.target === lw || e.target === fk) ? { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId } : null; });
+  fk.addEventListener("pointermove", (e) => { if (tipp && (e.pointerId !== tipp.id || Math.hypot(e.clientX - tipp.x, e.clientY - tipp.y) > 12)) tipp = null; });
+  fk.addEventListener("pointerup", (e) => { if (tipp && e.pointerId === tipp.id && Date.now() - tipp.t < 450) fokusTippen(e); tipp = null; });
+  window.addEventListener("devicemotion", (ev) => {
+    if (!fokusPunkt || fk.classList.contains("weg") || Date.now() - fokusSeit < 900) return;
+    const r = ev.rotationRate, a = ev.acceleration;
+    const dreh = r ? Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) : 0, ruck = a ? Math.hypot(a.x || 0, a.y || 0, a.z || 0) : 0;
+    if (dreh > 35 || ruck > 1.6) fokusZurueck();
+  });
+
   async function faehigkeiten(t) {
     try {
       const cap = t.getCapabilities ? t.getCapabilities() : null;
