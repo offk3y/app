@@ -443,9 +443,9 @@ window.torNeuMerken = window.torNeuMerken || function () {
         stopp.jetzt = false; beispiel(e, stopp);
       }
       function zeigeWaehlen() {
-        stopp.jetzt = true; stufe = "waehlen"; folge = []; marken(e, folge);
-        text(NF ? "<b>Notfall-Folge tippen</b>Genau " + LANG + (LANG === 1 ? " Kachel" : " Kacheln") + ", anders als dein Kurz-Code. Die Zahlen sieht man nur jetzt beim Festlegen."
-          : "<b>Deine Folge tippen</b>" + minK() + " bis 8 Kacheln. Die Zahlen zeigen die Reihenfolge – sie sind nur jetzt beim Festlegen zu sehen.");
+        stopp.jetzt = true; stufe = "waehlen"; folge = []; marken(e, folge); e.classList.remove("bestaetigen");
+        text(NF ? "<b>Notfall-Folge tippen</b>Genau " + LANG + (LANG === 1 ? " Kachel" : " Kacheln") + ", anders als dein Kurz-Code. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer."
+          : "<b>Deine Folge tippen</b>" + minK() + " bis 8 Kacheln. Die Zahlen zeigen die Reihenfolge. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer. Merk dir die Stellen auf dem Bild.");
         leisteWaehlen();
       }
       function leisteWaehlen() {
@@ -453,12 +453,12 @@ window.torNeuMerken = window.torNeuMerken || function () {
           ["Weiter (" + folge.length + "/" + LANG + ")", (NF ? folge.length === LANG : folge.length >= minK()) ? zeigeBestaetigen : () => {}, (NF ? folge.length === LANG : folge.length >= minK()) ? "kc-haupt" : "kc-haupt aus"]]);
       }
       function zeigeBestaetigen() {
-        stufe = "bestaetigen"; erste = folge.slice(); folge = []; marken(e, []);
-        text("<b>Zur Bestätigung nochmal</b>Tippe dieselbe Folge noch einmal – diesmal ohne Zahlen, so wie später beim Öffnen.");
+        stufe = "bestaetigen"; erste = folge.slice(); folge = []; marken(e, []); e.classList.add("bestaetigen");
+        text("<b>Zur Bestätigung nochmal</b>Tippe dieselbe Folge noch einmal – ohne Zahlen und ohne Raster, genau so wie später beim Öffnen.");
         leisteBestaetigen();
       }
       function leisteBestaetigen() {
-        leiste([["Zurück", () => { folge = erste.slice(); stufe = "waehlen"; marken(e, folge); text("<b>Deine Folge tippen</b>" + minK() + " bis 8 Kacheln. Die Zahlen zeigen die Reihenfolge – sie sind nur jetzt beim Festlegen zu sehen."); leisteWaehlen(); }, "kc-zurueck"],
+        leiste([["Zurück", () => { folge = erste.slice(); stufe = "waehlen"; marken(e, folge); e.classList.remove("bestaetigen"); text("<b>Deine Folge tippen</b>" + minK() + " bis 8 Kacheln. Die Zahlen zeigen die Reihenfolge. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer. Merk dir die Stellen auf dem Bild."); leisteWaehlen(); }, "kc-zurueck"],
           [folge.length + " / " + erste.length, () => {}, "kc-zaehler"]]);
       }
       raster.addEventListener("pointerdown", async (ev) => {
@@ -475,7 +475,7 @@ window.torNeuMerken = window.torNeuMerken || function () {
           if (folge.join(",") === erste.join(",")) {
             if (!NF) { zeigeWort(); return; }
             if (tr() ? await window.tresor.pruefeSitzung(erste) : (await pruefwert(erste, g0.s)) === g0.h) {
-              wackeln(e); folge = []; stufe = "waehlen"; marken(e, []);
+              wackeln(e); folge = []; stufe = "waehlen"; marken(e, []); e.classList.remove("bestaetigen");
               text("<b>Das ist dein Kurz-Code</b>Der Notfall-Code muss eine andere Folge sein. Bitte neu tippen.");
               leisteWaehlen(); return;
             }
@@ -491,7 +491,7 @@ window.torNeuMerken = window.torNeuMerken || function () {
           }
           else {
             wackeln(e); folge = [];
-            text("<b>Stimmt nicht überein</b>Nochmal dieselbe Folge tippen – oder mit „Zurück“ die Zahlen wieder ansehen.");
+            text("<b>Stimmt nicht überein</b>Nochmal dieselbe Folge tippen – oder mit „Zurück“ Zahlen und Raster wieder ansehen.");
             leisteBestaetigen();
           }
         }
