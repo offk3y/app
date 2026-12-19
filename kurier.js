@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.115.26.K";
+const FASSUNG = "V 1.116.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -5268,8 +5268,9 @@ async function medienNachholen() {
   } finally { medienHolt = false; }
 }
 let neuGemeldet = false;
+function eingerichtet() { return !!(meinName && String(lies("support_wort", "") || "").trim().length >= 3); }
 async function postHolen(stumm) {
-  if (holenLaeuft || !geheim || !meinPaar) return;
+  if (holenLaeuft || !geheim || !meinPaar || !eingerichtet()) return;
   if (window.tresor && window.tresor.zu()) return;
   holenLaeuft = true;
   try {
@@ -6512,6 +6513,13 @@ function weiterleiten(text) {
   window.chatBlatt.weiter({ art: "text", text });
 }
 zeigeBereich = ((alt) => function (name) { if (name !== "scan") koppelnAn = false; return alt.apply(this, arguments); })(zeigeBereich);
+function videosAnhalten() {
+  document.querySelectorAll("video").forEach((v) => { try { if (!v.paused && !v.closest("#foto-kamera, #foto-pruefen, #vn-schnitt")) v.pause(); } catch (x) {   } });
+}
+zeigeBereich = ((alt) => function (name) { if (name !== bereich) videosAnhalten(); return alt.apply(this, arguments); })(zeigeBereich);
+let videoChatZuletzt = null;
+blasenZeigen = ((alt) => function () { if (offenerChat !== videoChatZuletzt) { videoChatZuletzt = offenerChat; videosAnhalten(); } return alt.apply(this, arguments); })(blasenZeigen);
+document.addEventListener("visibilitychange", () => { if (document.hidden) videosAnhalten(); });
 
 
 var kontaktFern = false, kontaktOffline = false;
@@ -8206,7 +8214,7 @@ function adminEcht(serverSagt) {
 }
 let anmLaeuft = false;
 async function anmeldungMelden() {
-  if (anmLaeuft || !meineAdresse || !geheim || !meinOeffentlich || !meinName) return;
+  if (anmLaeuft || !meineAdresse || !geheim || !meinOeffentlich || !eingerichtet()) return;
   const wort = lies("support_wort", ""), kennung = kurzHash(meinName + (wort ? "\u0001" + wort : "") + "\u0002" + WK_FEST);
   if (lies("anm_gemeldet", "") === kennung) return;
   anmLaeuft = true;
@@ -8225,7 +8233,7 @@ async function hinweiseHolen() {
   umzuegePruefen();
   anmeldungMelden();
   neuAnmeldungPruefen();
-  if (hinweiseLaeuft || !meineAdresse || !geheim) return;
+  if (hinweiseLaeuft || !meineAdresse || !geheim || !eingerichtet()) return;
   hinweiseLaeuft = true;
   try {
     if (window.tresor && window.tresor.zu()) return;
@@ -8322,7 +8330,7 @@ async function ausweiseVerarbeiten(a) {
     const auGesp = lies("au_mein_b", "");
     if (auGesp && (await auPruefen(auGesp, meineAdresse, meinOeffentlich)) !== "ok") { schreib("au_mein_b", ""); schreib("au_anm_t", 0); }
     if (lies("au_anm_wk", "") !== WK_FEST) { schreib("au_anm_t", 0); schreib("au_anm_wk", WK_FEST); }
-    if (!lies("au_mein_b", "") && Date.now() - lies("au_anm_t", 0) > 20 * 3600000) {
+    if (eingerichtet() && !lies("au_mein_b", "") && Date.now() - lies("au_anm_t", 0) > 20 * 3600000) {
       const wk = await crypto.subtle.importKey("raw", vonB64u(WK_FEST), { name: "ECDH", namedCurve: "P-256" }, false, []);
       const z = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: wk }, meinPaar.privateKey, 256));
       const te = new TextEncoder(), kk = new Uint8Array(7 + z.length); kk.set(te.encode("OKKR1 k"), 0); kk.set(z, 7);
