@@ -1779,7 +1779,10 @@
   "1 Video ist länger als 10 Minuten – bitte einzeln auswählen und kürzen.": "1 video is longer than 10 minutes – please select it on its own and trim it.",
   "1 Datei ließ sich nicht öffnen.": "1 file couldn't be opened.",
   "Weitwinkel": "Wide angle",
-  "Normale Kamera": "Normal camera"
+  "Normale Kamera": "Normal camera",
+  "Tippe dieselbe Folge noch einmal – ohne Zahlen und ohne Raster, genau so wie später beim Öffnen.": "Tap the same sequence once more – without numbers and without the grid, exactly like later when opening.",
+  "Nochmal dieselbe Folge tippen – oder mit „Zurück“ Zahlen und Raster wieder ansehen.": "Tap the same sequence again – or use “Back” to see the numbers and the grid again.",
+  "Genau 1 Kachel, anders als dein Kurz-Code. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer.": "Exactly 1 tile, different from your short code. You only see the numbers and the grid now while setting it – when opening, the screen is empty."
  },
  "muster": [
   {
@@ -4377,6 +4380,14 @@
   {
    "de": "^(\\d+) werden vorbereitet …$",
    "en": "Preparing $1 …"
+  },
+  {
+   "de": "^(\\d+) bis 8 Kacheln\\. Die Zahlen zeigen die Reihenfolge\\. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer\\. Merk dir die Stellen auf dem Bild\\.$",
+   "en": "$1 to 8 tiles. The numbers show the order. You only see the numbers and the grid now while setting it – when opening, the screen is empty. Remember the spots on the picture."
+  },
+  {
+   "de": "^Genau (\\d+) Kacheln, anders als dein Kurz-Code\\. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer\\.$",
+   "en": "Exactly $1 tiles, different from your short code. You only see the numbers and the grid now while setting it – when opening, the screen is empty."
   }
  ]
 }
