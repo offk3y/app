@@ -1761,7 +1761,23 @@
   "Wird gespeichert …": "Saving …",
   "Foto lässt sich nicht öffnen.": "The photo can't be opened.",
   "Foto nicht gefunden.": "Photo not found.",
-  "Kamera konnte gerade nicht starten – bitte nochmal versuchen. „Aus Fotos“ geht trotzdem.": "The camera couldn't start just now – please try again. “From photos” still works."
+  "Kamera konnte gerade nicht starten – bitte nochmal versuchen. „Aus Fotos“ geht trotzdem.": "The camera couldn't start just now – please try again. “From photos” still works.",
+  "Videos": "Videos",
+  "Video aufnehmen": "Record video",
+  "Video abspielen": "Play video",
+  "Video abspielen / anhalten": "Play / pause video",
+  "Video nicht mehr da": "Video no longer here",
+  "Dieses Video ist auf diesem Handy nicht mehr da.": "This video is no longer on this phone.",
+  "Text zum Video (optional)": "Text for the video (optional)",
+  "Dieses Handy kann hier kein Video aufnehmen.": "This phone can't record a video here.",
+  "Das Video ist nicht mehr da – bitte neu aufnehmen": "The video is gone – please record it again",
+  "Das Video ist nicht mehr da – nochmal senden geht nicht": "The video is gone – sending again isn't possible",
+  "Video zuschneiden": "Trim video",
+  "Video zuschneiden oder drehen": "Trim or rotate video",
+  "Dieses Video ist nicht mehr verfügbar.": "This video is no longer available.",
+  "Hochladen hat nicht geklappt – bitte nochmal": "Upload didn't work – please try again",
+  "1 Video ist länger als 10 Minuten – bitte einzeln auswählen und kürzen.": "1 video is longer than 10 minutes – please select it on its own and trim it.",
+  "1 Datei ließ sich nicht öffnen.": "1 file couldn't be opened."
  },
  "muster": [
   {
@@ -4291,6 +4307,74 @@
   {
    "de": "^Ging nicht: ([\\s\\S]+)$",
    "en": "Didn't work: {1}"
+  },
+  {
+   "de": "^Video · (.+)$",
+   "en": "Video · $1"
+  },
+  {
+   "de": "^Video an (\\d+) Kontakte verschickt – jeder bekommt es einzeln$",
+   "en": "Video sent to $1 contacts – each one gets it separately"
+  },
+  {
+   "de": "^Video nicht angekommen bei (.+) – bitte nochmal$",
+   "en": "Video didn't reach $1 – please try again"
+  },
+  {
+   "de": "^Video nicht angekommen – bitte nochmal$",
+   "en": "Video didn't arrive – please try again"
+  },
+  {
+   "de": "^Video öffentlich an 1 Kontakt verteilt$",
+   "en": "Video shared publicly with 1 contact"
+  },
+  {
+   "de": "^Video öffentlich an (\\d+) Kontakte verteilt$",
+   "en": "Video shared publicly with $1 contacts"
+  },
+  {
+   "de": "^1 Video$",
+   "en": "1 video"
+  },
+  {
+   "de": "^(\\d+) Videos$",
+   "en": "$1 videos"
+  },
+  {
+   "de": "^Video an (\\d+) von (\\d+) Kontakte verschickt – jeder bekommt es einzeln$",
+   "en": "Video sent to $1 of $2 contacts – each gets it separately"
+  },
+  {
+   "de": "^Du: 🎥 Video(.*)$",
+   "en": "You: 🎥 Video$1"
+  },
+  {
+   "de": "^(.+): 🎥 Video(.*)$",
+   "en": "$1: 🎥 Video$2"
+  },
+  {
+   "de": "^🎥 Video(.*)$",
+   "en": "🎥 Video$1"
+  },
+  {
+   "de": "^Dieses Video ist zu groß \\((.+) MB\\) – höchstens 500 MB je Sendung\\. Dein Text bleibt – tippe auf „Neu aufnehmen“ und nimm es kürzer auf\\.$",
+   "en": "This video is too big ($1 MB) – at most 500 MB per send. Your text stays – tap “Record again” and record it shorter."
+  },
+  {
+   "de": "^Zusammen (\\d+) MB – höchstens 500 MB je Sendung\\. Bitte weniger auswählen\\.$",
+   "en": "Together $1 MB – at most 500 MB per send. Please select fewer."
+  },
+  {
+   "de": "^(\\d+) Videos sind länger als 10 Minuten – bitte einzeln auswählen und kürzen\\.$",
+   "en": "$1 videos are longer than 10 minutes – please select them one by one and trim them."
+  },
+  {
+   "de": "^(\\d+) Dateien ließen sich nicht öffnen\\.$",
+   "en": "$1 files couldn't be opened."
+  },
+  {
+   "de": "^(\\d+) werden vorbereitet …$",
+   "en": "Preparing $1 …"
   }
  ]
 }

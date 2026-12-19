@@ -1,8 +1,8 @@
 (function () {
   "use strict";
   const $ = (s) => document.querySelector(s);
-  const STUFE_CHAT = { seite: 1600, q: 0.8 }, STUFE_OEFF = { seite: 1600, q: 0.8 };
-  const B64_MAX = 850000;
+  const STUFE_CHAT = { seite: 4096, q: 0.92 }, STUFE_OEFF = { seite: 4096, q: 0.92 };
+  const B64_MAX = 40000000;
   const QUELLE_MAX = 4096;
   const SYM = {
     kamera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13.3" r="3.4"/></svg>',
@@ -89,7 +89,7 @@
   const fkUnten = el("div", "fk-unten");
   const bFotos = knopfMit("fk-rund", SYM.fotos, "Aus Fotos"), bAusl = knopfMit("fk-ausloeser", "<i></i>", "Foto aufnehmen"), bZu = knopfMit("fk-rund", SYM.zu, "Kamera schließen");
   fkUnten.append(bFotos, bAusl, bZu); fk.appendChild(fkUnten);
-  const VN_MAX_S = 15, VN_MAX_BYTES = 3200000, VN_SEITE = 480, VN_BITS = 280000;
+  const VN_MAX_S = 600, VN_MAX_BYTES = 524288000, VN_SEITE = 480, VN_BITS = 5000000, VN_TON = 128000, VID_LANG = 1920;
   const fkModus = el("div", "fk-modus"), bmFoto = el("button", "an", "Foto"), bmVideo = el("button", "", "Video");
   bmFoto.type = bmVideo.type = "button"; fkModus.append(bmFoto, bmVideo); fk.appendChild(fkModus);
   const fkZeit = el("div", "fk-zeit weg"); fk.appendChild(fkZeit);
@@ -183,18 +183,25 @@
     for (const ms of [600, 1800]) setTimeout(() => { if (meinLauf === lauf && strom) faehigkeiten(strom.getVideoTracks()[0]); }, ms);
     if (!vorne && !vid) setTimeout(() => { if (meinLauf === lauf && strom) hauptKamera(meinLauf); }, 900);
   }
-  const VN_KAMERA = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } };
+  const VN_KAMERA = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } };
   let maler = 0;
   function leinwandMalen() {
     maler = requestAnimationFrame(leinwandMalen);
     const vw = video.videoWidth, vh = video.videoHeight; if (!vw || !vh) return;
-    const q = Math.min(vw, vh) / (hwZoom ? 1 : zoomF), sx = (vw - q) / 2, sy = (vh - q) / 2;
+    const W = lw.width, H = lw.height, z = hwZoom ? 1 : zoomF;
+    let sw = vw / z, sh = vh / z;
+    if (sw / sh > W / H) sw = sh * W / H; else sh = sw * H / W;
     lwG.save(); lwG.imageSmoothingQuality = "high";
-    if (vorne) { lwG.translate(VN_SEITE, 0); lwG.scale(-1, 1); }
-    try { lwG.drawImage(video, sx, sy, q, q, 0, 0, VN_SEITE, VN_SEITE); } catch (x) {   }
+    if (vorne) { lwG.translate(W, 0); lwG.scale(-1, 1); }
+    try { lwG.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, W, H); } catch (x) {   }
     lwG.restore();
   }
-  function leinwandAn() { cancelAnimationFrame(maler); lwG.fillStyle = "#000"; lwG.fillRect(0, 0, VN_SEITE, VN_SEITE); lw.classList.remove("weg"); fk.classList.add("vn"); leinwandMalen(); }
+  function leinwandGroesse() {
+    const vw = video.videoWidth || 1080, vh = video.videoHeight || 1920, f = Math.min(1, VID_LANG / Math.max(vw, vh));
+    const w = Math.max(2, Math.round(vw * f / 2) * 2), h = Math.max(2, Math.round(vh * f / 2) * 2);
+    if (lw.width !== w || lw.height !== h) { lw.width = w; lw.height = h; }
+  }
+  function leinwandAn() { cancelAnimationFrame(maler); leinwandGroesse(); lw.classList.add("voll"); lwG.fillStyle = "#000"; lwG.fillRect(0, 0, lw.width, lw.height); lw.classList.remove("weg"); fk.classList.add("vn"); leinwandMalen(); }
   function leinwandAus() { cancelAnimationFrame(maler); maler = 0; lw.classList.add("weg"); fk.classList.remove("vn"); }
   async function vnKameraTauschen() {
     if (lw.dataset.tauscht) return;
@@ -218,9 +225,9 @@
     const vid = !!(z && z.video);
     fkModus.classList.toggle("weg", !videoMoeglich(z));
     bmFoto.classList.toggle("an", !vid); bmVideo.classList.toggle("an", vid);
-    bAusl.classList.toggle("video", vid); bAusl.setAttribute("aria-label", vid ? "Videonotiz aufnehmen" : "Foto aufnehmen");
+    bAusl.classList.toggle("video", vid); bAusl.setAttribute("aria-label", vid ? "Video aufnehmen" : "Foto aufnehmen");
     bFotos.setAttribute("aria-label", vid ? "Video aus der Galerie" : "Aus Fotos");
-    fkZeit.textContent = "0:00 / 0:" + VN_MAX_S; fkZeit.classList.toggle("weg", !vid);
+    fkZeit.textContent = "0:00 / " + zeitText(VN_MAX_S); fkZeit.classList.toggle("weg", !vid);
   }
   function modusWechseln(vid) {
     if (!ziel || rec || !!ziel.video === vid) return;
@@ -242,14 +249,14 @@
   }
   function videoAusloeser() {
     if (rec) { if (rec.state === "recording") rec.stop(); return; }
-    if (!strom || !lw.captureStream) { if (strom) melde("Dieses Handy kann hier keine Videonotiz aufnehmen.", "fehler"); return; }
+    if (!strom || !lw.captureStream) { if (strom) melde("Dieses Handy kann hier kein Video aufnehmen.", "fehler"); return; }
     const format = vnFormat();
     let bild = null;
     try {
       bild = lw.captureStream(25);
       const spur = new MediaStream(bild.getVideoTracks().concat(strom.getAudioTracks()));
-      rec = new MediaRecorder(spur, Object.assign(format ? { mimeType: format } : {}, { videoBitsPerSecond: VN_BITS, audioBitsPerSecond: 32000 }));
-    } catch (x) { rec = null; if (bild) bild.getTracks().forEach((t) => t.stop()); melde("Dieses Handy kann hier keine Videonotiz aufnehmen.", "fehler"); return; }
+      rec = new MediaRecorder(spur, Object.assign(format ? { mimeType: format } : {}, { videoBitsPerSecond: VN_BITS, audioBitsPerSecond: VN_TON }));
+    } catch (x) { rec = null; if (bild) bild.getTracks().forEach((t) => t.stop()); melde("Dieses Handy kann hier kein Video aufnehmen.", "fehler"); return; }
     recTeile = []; recGr = 0; recWeg = false;
     const r0 = rec;
     r0.ondataavailable = (ev) => {
@@ -273,7 +280,7 @@
     try { if (navigator.vibrate) navigator.vibrate(20); } catch (x) {   }
     recUhr = setInterval(() => {
       const s = (Date.now() - recStart) / 1000;
-      fkZeit.textContent = zeitText(Math.min(s, VN_MAX_S)) + " / 0:" + VN_MAX_S;
+      fkZeit.textContent = zeitText(Math.min(s, VN_MAX_S)) + " / " + zeitText(VN_MAX_S);
       if (s >= VN_MAX_S && r0.state === "recording") r0.stop();
     }, 200);
   }
@@ -362,7 +369,7 @@
     weitergeben(c, "kamera");
   };
 
-  const vs = el("div", "weg"); vs.id = "vn-schnitt"; vs.setAttribute("role", "dialog"); vs.setAttribute("aria-label", "Videonotiz zuschneiden");
+  const vs = el("div", "weg"); vs.id = "vn-schnitt"; vs.setAttribute("role", "dialog"); vs.setAttribute("aria-label", "Video zuschneiden");
   const vsOben = el("div", "vs-oben"), vsZu = el("button", "vs-zu", SYM.zu), vsTitel = el("span", "vs-titel", "Zuschneiden");
   vsZu.type = "button"; vsZu.setAttribute("aria-label", "Abbrechen");
   const vsDrehen = el("button", "vs-drehen", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>');
@@ -381,16 +388,24 @@
   const vsWarte = el("div", "vs-warte weg");
   vs.append(vsOben, vsBild, vsZeile, vsStreifen, vsHinweis, vsLos, vsWarte); document.body.appendChild(vs);
   const vsVideo = el("video"); vsVideo.setAttribute("playsinline", ""); vsVideo.preload = "auto";
-  let vsUrl = null, vsDauer = 0, vsA = 0, vsB = 0, vsAus = { s: 1, x: 0, y: 0 }, vsMaler = 0, vsTon = null, vsQuelle = null, vsZieht = false, vsWandelt = false, vsAbbruch = null;
+  let vsDatei = null, vsUrl = null, vsDauer = 0, vsA = 0, vsB = 0, vsAus = { s: 1, x: 0, y: 0 }, vsMaler = 0, vsTon = null, vsQuelle = null, vsZieht = false, vsWandelt = false, vsAbbruch = null;
   let vsZoom = 1, vsZoomMax = 1, vsSicht = 0, vsZoomUhr = 0, vsDreh = 0;
+  function vsGroesse() {
+    const vw = vsVideo.videoWidth, vh = vsVideo.videoHeight; if (!vw || !vh) return;
+    const quer = vsDreh % 180 !== 0, bw = quer ? vh : vw, bh = quer ? vw : vh, f = Math.min(1, VID_LANG / Math.max(bw, bh));
+    const w = Math.max(2, Math.round(bw * f / 2) * 2), h = Math.max(2, Math.round(bh * f / 2) * 2);
+    if (vsBild.width !== w || vsBild.height !== h) { vsBild.width = w; vsBild.height = h; }
+  }
   function vsMalen() {
     vsMaler = requestAnimationFrame(vsMalen);
     const vw = vsVideo.videoWidth, vh = vsVideo.videoHeight; if (!vw || !vh) return;
-    const q = Math.min(vw, vh) / vsAus.s, mx = (vw - q) / 2, my = (vh - q) / 2;
+    vsGroesse();
+    const W = vsBild.width, H = vsBild.height, quer = vsDreh % 180 !== 0, dw = quer ? H : W, dh = quer ? W : H;
+    const sw = vw / vsAus.s, sh = vh / vsAus.s, mx = (vw - sw) / 2, my = (vh - sh) / 2;
     vsAus.x = Math.max(-mx, Math.min(mx, vsAus.x)); vsAus.y = Math.max(-my, Math.min(my, vsAus.y));
     vsG.imageSmoothingQuality = "high";
-    vsG.save(); vsG.translate(VN_SEITE / 2, VN_SEITE / 2); vsG.rotate(vsDreh * Math.PI / 180);
-    try { vsG.drawImage(vsVideo, mx + vsAus.x, my + vsAus.y, q, q, -VN_SEITE / 2, -VN_SEITE / 2, VN_SEITE, VN_SEITE); } catch (x) {   }
+    vsG.save(); vsG.translate(W / 2, H / 2); vsG.rotate(vsDreh * Math.PI / 180);
+    try { vsG.drawImage(vsVideo, mx + vsAus.x, my + vsAus.y, sw, sh, -dw / 2, -dh / 2, dw, dh); } catch (x) {   }
     vsG.restore();
     if (!vsZieht && !vsWandelt && !vsVideo.paused && vsVideo.currentTime >= vsB - 0.03) vsVideo.currentTime = vsA;
     vsKopf.style.left = vsAuf(Math.max(vsA, Math.min(vsB, vsVideo.currentTime))) + "%";
@@ -471,11 +486,12 @@
     try { vsVideo.pause(); } catch (x) {   }
     vsVideo.removeAttribute("src"); try { vsVideo.load(); } catch (x) {   }
     if (vsUrl) { URL.revokeObjectURL(vsUrl); vsUrl = null; }
-    vsDauer = 0; vs.classList.add("weg");
+    vsDauer = 0; vsDatei = null; vs.classList.add("weg");
   }
   vsZu.onclick = () => vsSchliessen();
   async function vnAusGalerie(f) {
     vsSchliessen();
+    vsDatei = f;
     const url = URL.createObjectURL(f); vsUrl = url;
     vsVideo.muted = false; vsVideo.src = url;
     let ok = await new Promise((fertig) => { vsVideo.onloadedmetadata = () => fertig(true); vsVideo.onerror = () => fertig(false); setTimeout(() => fertig(vsVideo.readyState > 0), 8000); });
@@ -489,7 +505,7 @@
     vsZoom = 1; vsSicht = 0; vsDreh = 0; vsZoomMax = vsDauer > VN_MAX_S * 2 ? vsDauer / (VN_MAX_S * 1.5) : 1;
     vsZeile.classList.toggle("lang", vsZoomMax > 1);
     vsHinweis.textContent = vsZoomMax > 1 ? "+ / − zoomen · Film oder Rahmen schieben · Klammern kürzen" : "Rahmen schieben · Klammern kürzen · Bild verschieben";
-    vsG.fillStyle = "#000"; vsG.fillRect(0, 0, VN_SEITE, VN_SEITE);
+    vsGroesse(); vsG.fillStyle = "#000"; vsG.fillRect(0, 0, vsBild.width, vsBild.height);
     vs.classList.remove("weg"); vsWarte.classList.add("weg"); vsLos.disabled = false; vsRahmenSetzen();
     cancelAnimationFrame(vsMaler); vsMalen();
     vsVideo.play().catch(() => { vsVideo.muted = true; vsVideo.play().catch(() => {   }); });
@@ -506,7 +522,15 @@
   }
   vsLos.onclick = async () => {
     if (vsWandelt || !vsDauer) return;
-    if (!vsBild.captureStream || !window.MediaRecorder) { melde("Dieses Handy kann hier keine Videonotiz aufnehmen.", "fehler"); return; }
+    const roh = vsDatei, unveraendert = roh && vsA < 0.05 && vsB > vsDauer - 0.05 && vsAus.s === 1 && !vsAus.x && !vsAus.y && !(vsDreh % 360);
+    if (unveraendert && vsDauer <= VN_MAX_S + 0.5 && roh.size <= VN_MAX_BYTES) {
+      vsWandelt = true; vsLos.disabled = true;
+      let stand = null; try { stand = await new Promise((ok) => vsBild.toBlob(ok, "image/jpeg", 0.8)); } catch (x) { stand = null; }
+      const sauber = await videoSaeubern(roh), ms = Math.round(vsDauer * 1000);
+      vsWandelt = false; vsLos.disabled = false;
+      if (sauber) { vsSchliessen(); videoPruefenAuf(sauber, ms, stand); return; }
+    }
+    if (!vsBild.captureStream || !window.MediaRecorder) { melde("Dieses Handy kann hier kein Video aufnehmen.", "fehler"); return; }
     const mitTon = vsTonAn();
     if (vsTon && vsTon.state === "suspended") vsTon.resume().catch(() => {   });
     vsWandelt = true; vsLos.disabled = true; vsVideo.muted = false;
@@ -517,11 +541,11 @@
       bild = vsBild.captureStream(25);
       const spuren = bild.getVideoTracks();
       if (mitTon) { tonZiel = vsTon.createMediaStreamDestination(); vsQuelle.connect(tonZiel); spuren.push(...tonZiel.stream.getAudioTracks()); }
-      r0 = new MediaRecorder(new MediaStream(spuren), Object.assign(format ? { mimeType: format } : {}, { videoBitsPerSecond: VN_BITS, audioBitsPerSecond: 32000 }));
+      r0 = new MediaRecorder(new MediaStream(spuren), Object.assign(format ? { mimeType: format } : {}, { videoBitsPerSecond: VN_BITS, audioBitsPerSecond: VN_TON }));
     } catch (x) {
       if (bild) bild.getTracks().forEach((t) => t.stop());
       vsWandelt = false; vsLos.disabled = false; vsWarte.classList.add("weg");
-      melde("Dieses Handy kann hier keine Videonotiz aufnehmen.", "fehler"); return;
+      melde("Dieses Handy kann hier kein Video aufnehmen.", "fehler"); return;
     }
     if (mitTon) try { vsQuelle.disconnect(vsTon.destination); } catch (x) {   }
     const teile = []; let gr = 0, stand = null, abgebrochen = false, kaputt = false, uhr = 0;
@@ -556,9 +580,16 @@
     videoPruefenAuf(blob, Math.min(VN_MAX_S * 1000, ms), stand);
   };
   const datei = el("input"); datei.type = "file"; datei.accept = "image/*"; datei.hidden = true; datei.className = "weg"; document.body.appendChild(datei);
-  bFotos.onclick = () => { datei.value = ""; datei.accept = ziel && ziel.video ? "video/*" : "image/*"; datei.click(); };
+  const mehrereMoeglich = () => !!(ziel && ziel.ziel === "chat" && !ziel.profil);
+  bFotos.onclick = () => {
+    datei.value = ""; datei.multiple = mehrereMoeglich();
+    datei.accept = datei.multiple ? "image/*,video/*" : ziel && ziel.video ? "video/*" : "image/*";
+    datei.click();
+  };
   datei.onchange = async () => {
-    const f = datei.files && datei.files[0]; if (!f || !ziel) return;
+    const alle = datei.files ? Array.from(datei.files) : [];
+    if (alle.length > 1 && ziel && mehrereMoeglich()) { mehrereSenden(alle, ziel); return; }
+    const f = alle[0]; if (!f || !ziel) return;
     if (ziel.video || /^video\//.test(f.type || "")) { if (!videoMoeglich(ziel)) return; ziel.video = true; kameraZu(); vnAusGalerie(f); return; }
     let bild;
     try { bild = await bildLaden(f); } catch (x) { melde("Dieses Foto lässt sich nicht öffnen.", "fehler"); return; }
@@ -582,7 +613,7 @@
   const bDrehen = el("button", "fp-schnitt fp-drehen", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></svg>'); bDrehen.type = "button";
   bDrehen.setAttribute("aria-label", "Foto um 90 Grad drehen");
   const bVnSchnitt = el("button", "fp-schnitt fp-vn-schnitt", SYM.schnitt + "<span>Zuschneiden</span>"); bVnSchnitt.type = "button"; bVnSchnitt.setAttribute("aria-label", "Zuschneiden");
-  bVnSchnitt.setAttribute("aria-label", "Videonotiz zuschneiden oder drehen");
+  bVnSchnitt.setAttribute("aria-label", "Video zuschneiden oder drehen");
   const bEmpf = el("button", "fp-schnitt fp-empf weg", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11.5a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/><path d="M3.5 19c.7-3 2.9-4.6 5.5-4.6s4.8 1.6 5.5 4.6"/><path d="M15.5 6a3 3 0 0 1 0 5.6M17.5 14.6c1.6.6 2.6 2 3 4.4"/></svg><span class="fp-empf-text">Empfänger<b class="fp-empf-zahl"></b></span>');
   bEmpf.type = "button";
   const empfMalen = () => { const z = bEmpf.querySelector(".fp-empf-zahl"); z.textContent = window.oeffBlatt && window.oeffBlatt.kurzText ? window.oeffBlatt.kurzText() : ""; };
@@ -683,7 +714,7 @@
     fp.classList.add("fp-video");
     pruefenAuf(null, "kamera");
     if (text !== null) fpText.value = text;
-    fpText.placeholder = "Text zur Videonotiz (optional)";
+    fpText.placeholder = "Text zum Video (optional)";
     fpVideo.src = vDaten.url; fpVideo.muted = false;
     fpVideo.play().catch(() => { fpVideo.muted = true; fpVideo.play().catch(() => {   }); });
   }
@@ -946,12 +977,17 @@
   window.fotoUrlHolen = fotoUrl;
 
   const AUFHEBEN_STUNDEN = 8 * 24, BEITRAG_STUNDEN = 30;
+  async function ablegen(inhalt, blob, ablage) {
+    const gross = blob.size > (window.INLINE_MAX || 600000);
+    let ab = null;
+    if ((ablage || gross) && window.medienAblegenGross) { try { ab = await window.medienAblegenGross(blob, ablage ? ablage.n : 1, ablage ? ablage.stunden : AUFHEBEN_STUNDEN); } catch (x) { ab = null; } }
+    if (ab) { inhalt.r = ab.r; inhalt.s = ab.s; return true; }
+    if (gross) return false;
+    inhalt.b = await blobZuB64(blob); return true;
+  }
   async function fotoInhalt(f, text, ablage) {
     const inhalt = { w: f.w, h: f.h, x: text };
-    let ab = null;
-    if (ablage && window.medienAblegen) { try { ab = await window.medienAblegen(f.blob, ablage.n, ablage.stunden); } catch (x) { ab = null; } }
-    if (ab) { inhalt.r = ab.r; inhalt.s = ab.s; } else inhalt.b = await blobZuB64(f.blob);
-    return inhalt;
+    return (await ablegen(inhalt, f.blob, ablage)) ? inhalt : null;
   }
   async function fotoSenden(adr, f, text, still, tarn) {
     if (!still && typeof haptik === "function") haptik();
@@ -963,9 +999,10 @@
     speichern();
     if (offenerChat === adr) blasenZeigen();
     const inhalt = await fotoInhalt(f, text, grp ? { n: grp.m.length, stunden: AUFHEBEN_STUNDEN } : null);
-    if (tarn) inhalt.t = 1;
+    if (tarn && inhalt) inhalt.t = 1;
     let schief = 0;
     try {
+      if (!inhalt) throw new Error("Ablage");
       if (grp) { const w = await anGruppeWer(grp, "b", inhalt, e.mid); schief = w.nicht.length; if (schief) e.na = w.nicht; }
       else {
         const paket = await paketBauen(k, "b", inhalt, null, e.mid);
@@ -980,6 +1017,99 @@
     return !schief;
   }
 
+  function kisteSaeubern(b, von, bis, tiefe) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let p = von;
+    while (p + 8 <= bis) {
+      let gr = dv.getUint32(p), kl = 8;
+      const typ = String.fromCharCode(b[p + 4], b[p + 5], b[p + 6], b[p + 7]);
+      if (gr === 1) { if (p + 16 > bis) return false; gr = dv.getUint32(p + 8) * 4294967296 + dv.getUint32(p + 12); kl = 16; } else if (gr === 0) gr = bis - p;
+      if (gr < kl || p + gr > bis) return false;
+      if (typ === "udta" || typ === "meta") b.set([102, 114, 101, 101], p + 4);
+      else if ((typ === "mvhd" || typ === "tkhd" || typ === "mdhd") && gr >= kl + 20) b.fill(0, p + kl + 4, p + kl + 4 + (b[p + kl] === 1 ? 16 : 8));
+      else if (tiefe < 4 && (typ === "trak" || typ === "mdia" || typ === "minf")) { if (!kisteSaeubern(b, p + kl, p + gr, tiefe + 1)) return false; }
+      p += gr;
+    }
+    return true;
+  }
+  async function videoSaeubern(blob) {
+    try {
+      const k0 = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+      if (String.fromCharCode(k0[4], k0[5], k0[6], k0[7]) !== "ftyp") return /webm|matroska/i.test(blob.type || "") || (k0[0] === 0x1a && k0[1] === 0x45) ? blob : null;
+      const teile = []; let pos = 0, zahl = 0, moov = false;
+      while (pos < blob.size) {
+        if (++zahl > 5000) return null;
+        const kopf = new Uint8Array(await blob.slice(pos, pos + 16).arrayBuffer()), dv = new DataView(kopf.buffer);
+        if (kopf.length < 8) return null;
+        let gr = dv.getUint32(0), kl = 8;
+        const typ = String.fromCharCode(kopf[4], kopf[5], kopf[6], kopf[7]);
+        if (gr === 1) { if (kopf.length < 16) return null; gr = dv.getUint32(8) * 4294967296 + dv.getUint32(12); kl = 16; } else if (gr === 0) gr = blob.size - pos;
+        if (gr < kl || pos + gr > blob.size) return null;
+        if (typ === "moov") {
+          if (gr > 200000000) return null;
+          const m = new Uint8Array(await blob.slice(pos, pos + gr).arrayBuffer());
+          if (!kisteSaeubern(m, kl, gr, 0)) return null;
+          teile.push(m); moov = true;
+        } else if (typ === "udta" || typ === "meta") {
+          const k = kopf.slice(0, kl); k.set([102, 114, 101, 101], 4); teile.push(k, blob.slice(pos + kl, pos + gr));
+        } else teile.push(blob.slice(pos, pos + gr));
+        pos += gr;
+      }
+      if (!moov) return null;
+      const typ = /^video\/(mp4|quicktime)$/.test(blob.type || "") ? blob.type : "video/mp4";
+      return new Blob(teile, { type: typ });
+    } catch (x) { return null; }
+  }
+  async function videoLesen(f) {
+    const url = URL.createObjectURL(f), v = el("video");
+    v.muted = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.src = url;
+    const ok = await new Promise((fertig) => { v.onloadeddata = () => fertig(true); v.onerror = () => fertig(false); setTimeout(() => fertig(v.readyState >= 2), 8000); });
+    let p = null;
+    if (ok) {
+      try { await new Promise((fertig) => { v.onseeked = fertig; setTimeout(fertig, 1500); v.currentTime = Math.min(0.5, (v.duration || 1) / 2); }); p = await standbild(v); } catch (x) { p = null; }
+    }
+    const d = isFinite(v.duration) ? v.duration : 0, w = v.videoWidth, h = v.videoHeight;
+    v.removeAttribute("src"); try { v.load(); } catch (x) {   }
+    URL.revokeObjectURL(url);
+    if (!ok || !d) return { fehler: "lesen" };
+    if (d > VN_MAX_S + 0.5) return { fehler: "lang" };
+    const blob = await videoSaeubern(f);
+    if (!blob) return { fehler: "lesen" };
+    return { blob, m: blob.type || "video/mp4", d: Math.round(d * 1000), w, h, p };
+  }
+  async function mehrereSenden(liste, z) {
+    const summe = liste.reduce((a, f) => a + (f.size || 0), 0);
+    if (summe > VN_MAX_BYTES) { melde("Zusammen " + Math.round(summe / 1048576) + " MB – höchstens 500 MB je Sendung. Bitte weniger auswählen.", "fehler"); return; }
+    kameraZu(); ziel = null;
+    infoZeigen(liste.length + " werden vorbereitet …");
+    const fertig = []; let lang = 0, kaputt = 0;
+    for (const f of liste) {
+      if (/^video\//.test(f.type || "")) {
+        const v = await videoLesen(f);
+        if (v.fehler === "lang") lang++; else if (v.fehler) kaputt++; else fertig.push(v);
+      } else {
+        try {
+          const bild = await bildLaden(f);
+          const j = await alsJpeg(alsLeinwand(bild, 0, 0, bild.naturalWidth, bild.naturalHeight, QUELLE_MAX), STUFE_CHAT);
+          fertig.push({ foto: true, blob: j.blob, w: j.w, h: j.h });
+        } catch (x) { kaputt++; }
+      }
+    }
+    if (lang) melde(lang === 1 ? "1 Video ist länger als 10 Minuten – bitte einzeln auswählen und kürzen." : lang + " Videos sind länger als 10 Minuten – bitte einzeln auswählen und kürzen.", "fehler");
+    else if (kaputt) melde(kaputt === 1 ? "1 Datei ließ sich nicht öffnen." : kaputt + " Dateien ließen sich nicht öffnen.", "fehler");
+    if (!fertig.length) return;
+    if (z.blatt) { try { window.chatBlatt.fotoFertig(); } catch (x) {   } }
+    const alleZiele = z.ziele || [z.adr], viele = alleZiele.length > 1;
+    let gut = 0;
+    for (const adr of alleZiele) {
+      let ok = true;
+      for (const m of fertig) ok = (m.foto ? await fotoSenden(adr, m, "", true) : await videoSenden(adr, m, "", true)) && ok;
+      if (ok) gut++;
+    }
+    if (viele || z.blatt) { chatListeZeigen(); zeigeBereich("chats"); }
+    if (gut) melde("Gesendet ✓", "ok");
+  }
+
   function standbild(v) {
     const w = v.videoWidth || 480, h = v.videoHeight || 640, f = Math.min(1, 480 / Math.max(w, h)), c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
@@ -989,7 +1119,7 @@
   }
   async function videoLos() {
     const z = ziel, text = fpText.value.trim().slice(0, 1000), blob = vDaten.blob, d = vDaten.d;
-    if (blob.size > VN_MAX_BYTES) { melde("Diese Videonotiz ist zu groß für die sichere Verpackung (" + (blob.size / 1048576).toFixed(1).replace(".", ",") + " MB). Dein Text bleibt – tippe auf „Neu aufnehmen“ und nimm sie etwas kürzer auf.", "fehler"); return; }
+    if (blob.size > VN_MAX_BYTES) { melde("Dieses Video ist zu groß (" + (blob.size / 1048576).toFixed(1).replace(".", ",") + " MB) – höchstens 500 MB je Sendung. Dein Text bleibt – tippe auf „Neu aufnehmen“ und nimm es kürzer auf.", "fehler"); return; }
     const w = fpVideo.videoWidth || VN_SEITE, h = fpVideo.videoHeight || VN_SEITE;
     let p = vDaten.p || null; if (!p) { try { p = await standbild(fpVideo); } catch (x) { p = null; } }
     pruefenZu(); ziel = null;
@@ -998,14 +1128,12 @@
     if (z.blatt) { try { window.chatBlatt.fotoFertig(); } catch (x) {   } }
     let gut = 0; const alle = z.ziele || [z.adr];
     for (const adr of alle) if (await videoSenden(adr, f, text, z.ziele && z.ziele.length > 1)) gut++;
-    if (z.ziele && z.ziele.length > 1) { chatListeZeigen(); zeigeBereich("chats"); if (gut) infoZeigen("Videonotiz an " + (gut === alle.length ? gut : gut + " von " + alle.length) + " Kontakte verschickt – jeder bekommt sie einzeln"); }
+    if (z.ziele && z.ziele.length > 1) { chatListeZeigen(); zeigeBereich("chats"); if (gut) infoZeigen("Video an " + (gut === alle.length ? gut : gut + " von " + alle.length) + " Kontakte verschickt – jeder bekommt es einzeln"); }
     else if (z.blatt) { chatListeZeigen(); zeigeBereich("chats"); if (gut) melde("Gesendet ✓", "ok"); }
   }
   async function videoInhalt(f, text, ablage) {
     const inhalt = { m: f.m, d: f.d, w: f.w, h: f.h, x: text };
-    let ab = null;
-    if (ablage && window.medienAblegen) { try { ab = await window.medienAblegen(f.blob, ablage.n, ablage.stunden); } catch (x) { ab = null; } }
-    if (ab) { inhalt.r = ab.r; inhalt.s = ab.s; } else inhalt.b = await blobZuB64(f.blob);
+    if (!(await ablegen(inhalt, f.blob, ablage))) return null;
     if (f.p) inhalt.p = await blobZuB64(f.p);
     return inhalt;
   }
@@ -1021,6 +1149,7 @@
     const inhalt = await videoInhalt(f, text, grp ? { n: grp.m.length, stunden: AUFHEBEN_STUNDEN } : null);
     let schief = 0;
     try {
+      if (!inhalt) throw new Error("Ablage");
       if (grp) { const w = await anGruppeWer(grp, "vn", inhalt, e.mid); schief = w.nicht.length; if (schief) e.na = w.nicht; }
       else {
         const paket = await paketBauen(k, "vn", inhalt, null, e.mid);
@@ -1039,19 +1168,23 @@
       if (e.video) {
         const blob = await tonHolen(e.video); if (!blob) return null;
         let p = null; if (e.bild) { try { p = await tonHolen(e.bild); } catch (x) { p = null; } }
-        return { art: "pv", inhalt: await videoInhalt({ blob, m: blob.type || "video/webm", d: e.d, w: e.w, h: e.h, p }, e.text || "", { n, stunden: BEITRAG_STUNDEN }) };
+        const iv = await videoInhalt({ blob, m: blob.type || "video/webm", d: e.d, w: e.w, h: e.h, p }, e.text || "", { n, stunden: BEITRAG_STUNDEN });
+        return iv ? { art: "pv", inhalt: iv } : null;
       }
       const blob = e.bild ? await tonHolen(e.bild) : null; if (!blob) return null;
-      return { art: "p", inhalt: await fotoInhalt({ blob, w: e.w, h: e.h }, e.text || "", { n, stunden: BEITRAG_STUNDEN }) };
+      const ifo = await fotoInhalt({ blob, w: e.w, h: e.h }, e.text || "", { n, stunden: BEITRAG_STUNDEN });
+      return ifo ? { art: "p", inhalt: ifo } : null;
     }
     if (e.kaputt) return null;
     const blob = await tonHolen(e.id); if (!blob) return null;
     const ablage = n > 1 ? { n, stunden: AUFHEBEN_STUNDEN } : null;
     if (e.art === "video") {
       let p = null; try { p = await tonHolen(e.id + "_p"); } catch (x) { p = null; }
-      return { art: "vn", inhalt: await videoInhalt({ blob, m: blob.type || "video/webm", d: e.d, w: e.w, h: e.h, p }, e.text || "", ablage) };
+      const iv = await videoInhalt({ blob, m: blob.type || "video/webm", d: e.d, w: e.w, h: e.h, p }, e.text || "", ablage);
+      return iv ? { art: "vn", inhalt: iv } : null;
     }
     const inhalt = await fotoInhalt({ blob, w: e.w, h: e.h }, e.text || "", ablage);
+    if (!inhalt) return null;
     if (e.tarn) inhalt.t = 1;
     return { art: "b", inhalt };
   };
@@ -1064,6 +1197,7 @@
     sendeLaeuft = true;
     const mid = neueMid(), jetzt = Date.now(), vid = "v" + jetzt + Math.floor(Math.random() * 1000), pid = "p" + jetzt + Math.floor(Math.random() * 1000);
     const inhalt = await videoInhalt(f, text, { n: an.length, stunden: BEITRAG_STUNDEN });
+    if (!inhalt) { sendeLaeuft = false; melde("Hochladen hat nicht geklappt – bitte nochmal", "fehler"); return; }
     let gut = 0, fertig = 0;
     const nichtAn = [];
     fortschrittZeigen(0, an.length);
@@ -1087,11 +1221,11 @@
     const of = $("#oeff-feld"); if (of) { of.value = ""; of.dispatchEvent(new Event("input", { bubbles: true })); }
     try { window.oeffBlatt && window.oeffBlatt.zu(); } catch (x) {   }
     zeigeBereich("oeff"); oeffListeZeigen();
-    infoZeigen("Videonotiz öffentlich an " + gut + (gut === 1 ? " Kontakt" : " Kontakte") + " verteilt");
+    infoZeigen("Video öffentlich an " + gut + (gut === 1 ? " Kontakt" : " Kontakte") + " verteilt");
   }
 
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4L18.5 12z"/></svg>';
-  const vv = el("div", "weg"); vv.id = "video-voll"; vv.setAttribute("role", "dialog"); vv.setAttribute("aria-label", "Videonotiz");
+  const vv = el("div", "weg"); vv.id = "video-voll"; vv.setAttribute("role", "dialog"); vv.setAttribute("aria-label", "Video");
   const vvVideo = el("video"); vvVideo.setAttribute("playsinline", ""); vvVideo.disablePictureInPicture = true; vvVideo.setAttribute("controlslist", "nodownload");
   const vvPlay = el("span", "vv-play", PLAY), vvText = el("p", "vv-text"), vvLinie = el("i", "vv-linie"), vvZu = knopfMit("vv-zu", SYM.zu, "Schließen");
   vv.append(vvVideo, vvPlay, vvText, vvLinie, vvZu); document.body.appendChild(vv);
@@ -1108,7 +1242,7 @@
   vv.onclick = () => { if (vvVideo.paused) { vvVideo.muted = false; vvVideo.play().catch(() => {   }); } else vvVideo.pause(); };
   vv.addEventListener("contextmenu", (e) => e.preventDefault());
   async function videoVoll(id, text, d) {
-    const u = await fotoUrl(id); if (!u) { melde("Diese Videonotiz ist auf diesem Handy nicht mehr da.", "fehler"); return; }
+    const u = await fotoUrl(id); if (!u) { melde("Dieses Video ist auf diesem Handy nicht mehr da.", "fehler"); return; }
     vvDauer = d || 0; vvText.textContent = text || ""; vvText.classList.toggle("weg", !text); vvLinie.style.width = "0%";
     vvVideo.src = u; vv.classList.remove("weg"); vvVideo.muted = false;
     vvVideo.play().catch(() => { vvMalen(); });
@@ -1119,11 +1253,12 @@
   window.videoBlase = function (b, e) {
     b.classList.add("video"); if (e.text) b.classList.add("vn-mit-text");
     const huelle = el("div", "bl-vn-huelle"), f = el("div", "bl-vn");
-    f.setAttribute("role", "button"); f.setAttribute("aria-label", "Videonotiz abspielen");
+    if (e.w && e.h && e.w !== e.h) { f.classList.add("voll"); huelle.classList.add("voll"); f.style.aspectRatio = e.w + " / " + e.h; }
+    f.setAttribute("role", "button"); f.setAttribute("aria-label", "Video abspielen");
     huelle.appendChild(f);
     if (e.text) { const t = el("span", "bl-vn-text"); t.appendChild(window.textMitLinks ? window.textMitLinks(e.text) : document.createTextNode(e.text)); huelle.appendChild(t); }
     b.appendChild(huelle);
-    if (e.kaputt) { f.classList.add("fehlt"); f.textContent = "Videonotiz nicht mehr da"; return; }
+    if (e.kaputt) { f.classList.add("fehlt"); f.textContent = "Video nicht mehr da"; return; }
     fotoUrl(e.id + "_p").then((u) => { if (u) f.style.backgroundImage = 'url("' + u + '")'; }).catch(() => {   });
     const v = el("video"); v.setAttribute("playsinline", ""); v.disablePictureInPicture = true; v.preload = "none";
     const linie = el("i", "bl-vn-linie"), knopf = el("span", "bl-play", PLAY), dz = el("span", "bl-dauer");
@@ -1146,11 +1281,12 @@
         let u = await fotoUrl(e.id);
         if (!u && e.vr && window.medienVideoSichern) {
           f.classList.add("laedt");
-          try { await window.medienVideoSichern(e.id, e.vr, e.vs, e.vm); u = await fotoUrl(e.id); } catch (x) { u = null; }
-          f.classList.remove("laedt");
-          if (!u) { melde("Diese Videonotiz ist nicht mehr verfügbar.", "fehler"); return; }
+          const vorher = dz.textContent;
+          try { await window.medienVideoSichern(e.id, e.vr, e.vs, e.vm, (q) => { dz.textContent = Math.round(q * 100) + " %"; }); u = await fotoUrl(e.id); } catch (x) { u = null; }
+          f.classList.remove("laedt"); dz.textContent = vorher;
+          if (!u) { melde("Dieses Video ist nicht mehr verfügbar.", "fehler"); return; }
         }
-        if (!u) { melde("Diese Videonotiz ist auf diesem Handy nicht mehr da.", "fehler"); return; }
+        if (!u) { melde("Dieses Video ist auf diesem Handy nicht mehr da.", "fehler"); return; }
         v.src = u;
       }
       if (vnSpielt && vnSpielt !== v) vnSpielt.pause();
@@ -1170,6 +1306,7 @@
     sendeLaeuft = true;
     const mid = neueMid(), id = "p" + Date.now() + Math.floor(Math.random() * 1000);
     const inhalt = await fotoInhalt(f, text, { n: an.length, stunden: BEITRAG_STUNDEN });
+    if (!inhalt) { sendeLaeuft = false; melde("Hochladen hat nicht geklappt – bitte nochmal", "fehler"); return; }
     let gut = 0, fertig = 0;
     const nichtAn = [];
     fortschrittZeigen(0, an.length);

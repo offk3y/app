@@ -21,7 +21,7 @@
     f.append(n, w, el("i", "om-strahl"));
     if (e.video && window.videoPlayZeichen) {
       const pl = el(frei ? "button" : "span", "om-play" + (frei ? "" : " klein")); pl.innerHTML = window.videoPlayZeichen();
-      if (frei) { pl.type = "button"; pl.setAttribute("aria-label", "Videonotiz abspielen / anhalten"); pl.onclick = (x) => { x.stopPropagation(); vnUmschalten(f, e); }; }
+      if (frei) { pl.type = "button"; pl.setAttribute("aria-label", "Video abspielen / anhalten"); pl.onclick = (x) => { x.stopPropagation(); vnUmschalten(f, e); }; }
       f.appendChild(pl);
     }
     if (e.br || e.bweg) { f.classList.add("fehlt"); f.textContent = e.br ? "Foto lädt …" : "Foto nicht mehr da"; return f; }

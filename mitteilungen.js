@@ -215,7 +215,7 @@
     const tage = Math.round((h - x) / 86400000), uhr = window.uhrzeitHM(d);
     return tage <= 0 ? uhr : tage === 1 ? "Gestern " + uhr : String(d.getDate()).padStart(2, "0") + "." + String(d.getMonth() + 1).padStart(2, "0") + ". " + uhr;
   }
-  const ARTEN = [["sprache", "Sprachnachricht", "Sprachnachrichten"], ["bild", "Foto", "Fotos"], ["video", "Videonotiz", "Videonotizen"], ["codec", "Codec-Nachricht", "Codec-Nachrichten"],
+  const ARTEN = [["sprache", "Sprachnachricht", "Sprachnachrichten"], ["bild", "Foto", "Fotos"], ["video", "Video", "Videos"], ["codec", "Codec-Nachricht", "Codec-Nachrichten"],
     ["getarnt", "getarnte Nachricht", "getarnte Nachrichten"], ["offcode", "Kontakt fürs OFFK3Y-Gerät", "Kontakte fürs OFFK3Y-Gerät"]];
   function inhalt(z) {
     const gold = istGold;

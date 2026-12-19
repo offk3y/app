@@ -118,7 +118,7 @@
       <h2 class="seiten-titel">Public</h2>   
       
       <div id="oeff-neu-box">
-        <textarea id="oeff-feld" rows="3" maxlength="1000" placeholder="Öffentlich schreiben …" autocomplete="off"></textarea>
+        <textarea id="oeff-feld" rows="3" maxlength="65000" placeholder="Öffentlich schreiben …" autocomplete="off"></textarea>
         <button id="b-oeff-senden" type="button" disabled>Veröffentlichen</button>
       </div>
       <div id="oeff-liste"></div>
@@ -137,7 +137,7 @@
       <div class="eingabe">
         <button id="b-knobeln" class="rund knobeln weg" type="button" aria-label="Schnick-Schnack-Schnuck">✊</button>   
         <span id="feld-zaehler" aria-live="polite"></span>   
-        <textarea id="chat-feld" rows="1" maxlength="2000" placeholder="Nachricht …" autocomplete="off"></textarea>
+        <textarea id="chat-feld" rows="1" maxlength="65000" placeholder="Nachricht …" autocomplete="off"></textarea>
         
         <div id="aufnahme" class="weg" aria-live="polite">
           <i class="ton-punkt" aria-hidden="true"></i>
@@ -415,7 +415,7 @@
     <div class="blatt-an"><span class="blatt-an-label">An</span><div id="chat-blatt-chips" class="blatt-chips"></div>
       <input id="chat-blatt-suche" type="search" placeholder="Kontakt suchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
     <div id="chat-blatt-liste" class="blatt-liste" role="listbox" aria-multiselectable="true" aria-label="Empfänger"></div>
-    <textarea id="chat-blatt-feld" rows="4" maxlength="2000" placeholder="Nachricht …" autocomplete="off"></textarea>
+    <textarea id="chat-blatt-feld" rows="4" maxlength="65000" placeholder="Nachricht …" autocomplete="off"></textarea>
     <div class="blatt-fuss">
       <button id="b-chat-blatt-senden" class="blatt-senden" type="button" disabled>Senden</button>
     </div>
@@ -434,7 +434,7 @@
     <div class="blatt-an"><span class="blatt-an-label">Mitglieder</span><div id="gruppe-blatt-chips" class="blatt-chips"></div>
       <input id="gruppe-blatt-suche" type="search" placeholder="Kontakt suchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
     <div id="gruppe-blatt-liste" class="blatt-liste" role="listbox" aria-multiselectable="true" aria-label="Mitglieder"></div>
-    <textarea id="gruppe-blatt-feld" rows="3" maxlength="2000" placeholder="Erste Nachricht (optional) …" autocomplete="off"></textarea>
+    <textarea id="gruppe-blatt-feld" rows="3" maxlength="65000" placeholder="Erste Nachricht (optional) …" autocomplete="off"></textarea>
     <div class="blatt-info">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13.5c0 3.4-3.4 6-7.5 6-.8 0-1.6-.1-2.3-.3L4.3 20.5l1-2.7C3.8 16.7 3 15.2 3 13.5c0-3.4 3.4-6 7.5-6"/><circle cx="8" cy="13" r="1.4"/><circle cx="13" cy="13" r="1.4"/><path d="M18.5 3v6M15.5 6h6"/></svg>
       <p id="gruppe-blatt-info">Mindestens zwei Kontakte wählen. Die Gruppe entsteht bei den anderen mit der ersten Nachricht – jede Nachricht geht verschlüsselt an jedes Mitglied einzeln.</p>
