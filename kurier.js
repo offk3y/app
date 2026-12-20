@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.120.26.K";
+const FASSUNG = "V 1.121.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -482,22 +482,11 @@ function abgelaufenSchirm() {
   w.append(h);
   const k = document.createElement("button"); k.type = "button";
   k.style.cssText = "padding:13px 28px;border:1px solid #3cc4f5;border-radius:999px;background:none;color:#8fdcff;font:inherit;cursor:pointer";
-  w.append(satz("Dein alter Kurier wird gelöscht. Danach schlägt dir OFFK3Y C3O als Kontakt vor."));
+  w.append(satz("Dein alter Kurier wird gelöscht. Danach richtest du ihn neu ein."));
   k.textContent = "Neu starten";
   k.onclick = () => { k.disabled = true; kurierDatenLoeschen(); };
   w.append(k); d.appendChild(w);
   document.body.appendChild(d);
-}
-const CEO_VORSCHLAG = "BVK1.6d01d73a1a7d29b2b628a8277049a916.%F0%9F%A7%8AC3O%F0%9F%A7%8A.0476b088a56fd395a70e9981060443a46e35c09f3945ab680b19fad3439bf8a5160bf8ce8676f816ed24ff09aaa99a0037cc044051285ed28ef461b433c151460c";
-let ceoGefragt = false;
-function ceoVorschlagen() {
-  if (!CEO_VORSCHLAG || ceoGefragt || !meineAdresse || !meinName) return;
-  const adr = CEO_VORSCHLAG.split(".")[1];
-  if (adr === meineAdresse || kontakte.some((x) => x.adresse === adr)) return;
-  ceoGefragt = true;
-  hinweisFenster("Dein erster Kontakt", "Nimm 🧊C3O🧊 als Kontakt auf – dein direkter Draht zum OFFK3Y-Team.", "info", "🧊C3O🧊 hinzufügen",
-   
-    () => { try { kontaktAusText(CEO_VORSCHLAG); } catch (x) {   } });
 }
 function speicherHaengt() {
   const d = document.createElement("div");
@@ -6005,7 +5994,6 @@ if ("serviceWorker" in navigator) {
   const nachDemStart = () => {
     setTimeout(() => { startFertig = true; }, 400);
     postStarten();
-    setTimeout(ceoVorschlagen, 2500);
   };
   const warm = (() => {
     const z = sitzungLesen();
@@ -7158,7 +7146,7 @@ ruf = ((alt) => async function (weg, daten, melden) {
   if (k && !sperrAntwortLaeuft && istGesperrt(k.adresse)) { melde("„" + k.name + "“ ist blockiert – erst die Blockierung aufheben", "fehler"); return { ok: false, fehler: "Blockiert" }; }
   if (k && k.einseitig && k.pub && daten.code.startsWith(PRAEFIX_PAKET) && !istKlopf(daten.code) && Date.now() - (k.klopfT || 0) > KLOPF_PAUSE) {
     k.klopfT = Date.now(); schreib("kontakte", kontakte);
-    if (!lies("au_mein_b", "") && !k.auHinweis && !(CEO_VORSCHLAG && CEO_VORSCHLAG.split(".")[1] === k.adresse)) {
+    if (!lies("au_mein_b", "") && !k.auHinweis) {
       k.auHinweis = 1; schreib("kontakte", kontakte);
       hinweisFenster("Ausweis noch unterwegs", "Dein OFFK3Y-Ausweis ist noch nicht da. Bis dahin kann „" + k.name + "“ deine Anfrage nicht annehmen. Lass dich solange über deinen Kontakt-Code hinzufügen – persönlich scannen oder deine Einladung schicken.", "info");
     }
@@ -8313,10 +8301,8 @@ function einladungGilt(id, adr) {
   const x = lies("einladungen", {})[id];
   return !!x && (x.u ? x.u === adr : Date.now() <= (Number(x.b) || 0));
 }
-function adminOhneAusweis() { return !!CEO_VORSCHLAG && !!SHOP_DH_FEST && adminEcht(false); }
 function auOhneErlaubt(adr, einl) {
   if (auJe()[adr]) return false;
-  if (adminOhneAusweis()) return true;
   return !!(einl && einladungGilt(einl, adr));
 }
 let lbZuletzt = 0, lbLetzterKopf = "";
