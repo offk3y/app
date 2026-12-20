@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.119.26.K";
+const FASSUNG = "V 1.120.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -8319,6 +8319,56 @@ function auOhneErlaubt(adr, einl) {
   if (adminOhneAusweis()) return true;
   return !!(einl && einladungGilt(einl, adr));
 }
+let lbZuletzt = 0, lbLetzterKopf = "";
+const LB_ALT_MS = 7 * 86400000;
+async function lbSha(teile) {
+  const n = teile.reduce((s, x) => s + x.length, 0), b = new Uint8Array(n);
+  let i = 0; for (const x of teile) { b.set(x, i); i += x.length; }
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", b));
+}
+function lbAltPruefen() {
+  const ok = lies("lb_ok_t", 0), tg = new Date().toISOString().slice(0, 10);
+  if (ok && Date.now() - ok > LB_ALT_MS && lies("lb_alt_gesagt", "") !== tg) {
+    schreib("lb_alt_gesagt", tg);
+    hinweisFenster("Schlüssel-Logbuch", "Das Schlüssel-Logbuch von OFFK3Y konnte seit mehreren Tagen nicht geprüft werden. Wenn das so bleibt, bitte über „Problem melden“ Bescheid geben.", "info");
+  }
+}
+function lbMelden(art, kennung) {
+  if (lies("lb_gemeldet", "") === kennung) return;
+  schreib("lb_gemeldet", kennung);
+  if (art === "fremd") hinweisFenster("Achtung: fremder Schlüssel", "Im Schlüssel-Logbuch von OFFK3Y steht für deine Adresse ein Schlüssel, der nicht zu diesem Handy gehört. Wenn du kein neues Handy eingerichtet hast: bitte sofort über „Problem melden“ Bescheid geben und deine Sicherheitsnummer mit deinen Kontakten vergleichen.", "rot");
+  else hinweisFenster("Schlüssel-Logbuch", "Dein Schlüssel fehlt im Schlüssel-Logbuch von OFFK3Y. Bitte über „Problem melden“ Bescheid geben.", "rot");
+}
+async function logbuchPruefen(lb) {
+  if (!meineAdresse || !meinOeffentlich) return;
+  if (!lb || typeof lb !== "object") { lbAltPruefen(); return; }
+  const kb = String(lb.k || "");
+  if (kb === lbLetzterKopf && Date.now() - lbZuletzt < 6 * 3600000) return;
+  let k; try { k = vonB64u(kb); } catch (x) { k = new Uint8Array(0); }
+  if (k.length !== 44 + 64 || !(await wsPruefen("OKLB1", k.subarray(0, 44), k.subarray(44)))) { lbAltPruefen(); return; }
+  const tag = (k[0] << 24 | k[1] << 16 | k[2] << 8 | k[3]) >>> 0;
+  if (tag + 7 < Math.floor(Date.now() / 86400000)) { lbAltPruefen(); return; }
+  const au = auLesen(lies("au_mein_b", "")), b = String(lb.b || "");
+  if (!b) {
+    lbZuletzt = Date.now(); lbLetzterKopf = kb; schreib("lb_ok_t", Date.now());
+    if (au && au.pub === String(meinOeffentlich).toLowerCase() && tag > au.tag + 2) lbMelden("fehlt", "fehlt-" + au.tag);
+    return;
+  }
+  if (!/^[0-9a-f]{32}\|[0-9a-f]{32}:[0-9]{1,7}(,[0-9a-f]{32}:[0-9]{1,7})*$/.test(b) || b.slice(0, 32) !== meineAdresse) { lbAltPruefen(); return; }
+  let h = await lbSha([new Uint8Array([0]), new TextEncoder().encode(b)]);
+  for (const s of (Array.isArray(lb.p) ? lb.p : []).slice(0, 64)) {
+    if (!Array.isArray(s) || (s[0] !== 0 && s[0] !== 1) || !/^[0-9a-f]{64}$/.test(String(s[1]))) { lbAltPruefen(); return; }
+    h = await lbSha(s[0] === 0 ? [new Uint8Array([1]), vonHex(s[1]), h] : [new Uint8Array([1]), h, vonHex(s[1])]);
+  }
+  if (hex(h) !== hex(k.subarray(8, 40))) { lbAltPruefen(); return; }
+  lbZuletzt = Date.now(); lbLetzterKopf = kb; schreib("lb_ok_t", Date.now());
+  const mein = hex(await lbSha([vonHex(String(meinOeffentlich).toLowerCase())])).slice(0, 32);
+  const eintr = b.slice(33).split(",").map((x) => x.split(":"));
+  const ich = eintr.findIndex((e) => e[0] === mein);
+  if (ich < 0) { if (au && au.pub === String(meinOeffentlich).toLowerCase() && tag > au.tag + 2) lbMelden("fehlt", "fehlt-" + au.tag); return; }
+  const fremd = eintr.slice(ich + 1).filter((e) => e[0] !== mein);
+  if (fremd.length) lbMelden("fremd", "fremd-" + fremd.map((e) => e.join(":")).join(","));
+}
 let auAnmLaeuft = false, auZuletzt = 0;
 async function ausweiseVerarbeiten(a) {
   if (auAnmLaeuft || !meineAdresse || !geheim || !meinOeffentlich || !meinPaar) return;
@@ -8332,6 +8382,7 @@ async function ausweiseVerarbeiten(a) {
         hinweisFenster("Ausweis passt nicht", "Der Ausweis von OFFK3Y für deine Adresse gehört nicht zu diesem Handy. Bitte über „Problem melden“ Bescheid geben.", "rot");
       }
     }
+    try { await logbuchPruefen(a && a.lb); } catch (x) {   }
     const auGesp = lies("au_mein_b", "");
     if (auGesp && (await auPruefen(auGesp, meineAdresse, meinOeffentlich)) !== "ok") { schreib("au_mein_b", ""); schreib("au_anm_t", 0); }
     if (lies("au_anm_wk", "") !== WK_FEST) { schreib("au_anm_t", 0); schreib("au_anm_wk", WK_FEST); }
