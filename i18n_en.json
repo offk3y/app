@@ -1782,7 +1782,8 @@
   "Normale Kamera": "Normal camera",
   "Tippe dieselbe Folge noch einmal – ohne Zahlen und ohne Raster, genau so wie später beim Öffnen.": "Tap the same sequence once more – without numbers and without the grid, exactly like later when opening.",
   "Nochmal dieselbe Folge tippen – oder mit „Zurück“ Zahlen und Raster wieder ansehen.": "Tap the same sequence again – or use “Back” to see the numbers and the grid again.",
-  "Genau 1 Kachel, anders als dein Kurz-Code. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer.": "Exactly 1 tile, different from your short code. You only see the numbers and the grid now while setting it – when opening, the screen is empty."
+  "Genau 1 Kachel, anders als dein Kurz-Code. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer.": "Exactly 1 tile, different from your short code. You only see the numbers and the grid now while setting it – when opening, the screen is empty.",
+  "Nimm 🧊C3O🧊 als Kontakt auf – dein direkter Draht zum OFFK3Y-Team.": "Add 🧊C3O🧊 as a contact – your direct line to the OFFK3Y team."
  },
  "muster": [
   {
@@ -4388,6 +4389,10 @@
   {
    "de": "^Genau (\\d+) Kacheln, anders als dein Kurz-Code\\. Zahlen und Raster siehst du nur jetzt beim Festlegen – beim Öffnen ist der Bildschirm leer\\.$",
    "en": "Exactly $1 tiles, different from your short code. You only see the numbers and the grid now while setting it – when opening, the screen is empty."
+  },
+  {
+   "de": "^Teil (\\d+) von (\\d+) wird hochgeladen$",
+   "en": "Uploading part $1 of $2"
   }
  ]
 }
