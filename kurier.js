@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.118.26.K";
+const FASSUNG = "V 1.119.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -301,8 +301,11 @@ const SENDUNG_MAX = 524288000;
 const INLINE_MAX = 600000;
 async function medienAblegenGross(blob, n, stunden, fortschritt) {
   if (blob.size <= STUECK_ROH) { const a = await medienAblegen(blob, n, stunden); if (fortschritt) fortschritt(1); return a; }
-  const teile = [];
+  const teile = [], zahl = Math.ceil(blob.size / STUECK_ROH);
+  const stand = (i) => { try { if (window.ladeFortschritt) window.ladeFortschritt(i < zahl ? "Teil " + (i + 1) + " von " + zahl + " wird hochgeladen" : ""); } catch (x) {   } };
+  try {
   for (let pos = 0; pos < blob.size; pos += STUECK_ROH) {
+    stand(teile.length);
     let a = null;
     for (let versuch = 0; !a; versuch++) {
       try { a = await medienAblegen(blob.slice(pos, pos + STUECK_ROH), n, stunden); }
@@ -311,6 +314,7 @@ async function medienAblegenGross(blob, n, stunden, fortschritt) {
     teile.push(a);
     if (fortschritt) { try { fortschritt(Math.min(1, (pos + STUECK_ROH) / blob.size)); } catch (x) {   } }
   }
+  } finally { stand(zahl); }
   const roh = new Uint8Array(teile.length * 96);
   teile.forEach((a, i) => { roh.set(vonHex(a.r), i * 96); roh.set(vonB64(a.s), i * 96 + 16); });
   return { r: teile[0].r, s: "G1." + b64(roh) };
@@ -491,7 +495,8 @@ function ceoVorschlagen() {
   const adr = CEO_VORSCHLAG.split(".")[1];
   if (adr === meineAdresse || kontakte.some((x) => x.adresse === adr)) return;
   ceoGefragt = true;
-  hinweisFenster("Dein erster Kontakt", "Nimm 🧊C3O🧊 als Kontakt auf – 🧊C3O🧊 verbindet dich danach wieder mit deinen Kontakten.", "info", "🧊C3O🧊 hinzufügen",
+  hinweisFenster("Dein erster Kontakt", "Nimm 🧊C3O🧊 als Kontakt auf – dein direkter Draht zum OFFK3Y-Team.", "info", "🧊C3O🧊 hinzufügen",
+   
     () => { try { kontaktAusText(CEO_VORSCHLAG); } catch (x) {   } });
 }
 function speicherHaengt() {
@@ -9313,6 +9318,12 @@ function torKopf() {
   ];
   const grundVon = (url) => { for (const [m, t] of GRUENDE) if (m.test(url)) return t; return "Verbindung zum Server"; };
   const grundSetzen = () => { const g = el && el.querySelector(".ls-grund"); if (g && g.textContent !== grund) g.textContent = grund; };
+  let fest = "";
+  window.ladeFortschritt = (t) => {
+    fest = t ? String(t) : "";
+    if (fest) { grund = fest; if (!an) zeigen(true); grundSetzen(); }
+    else if (!offen) zeigen(false);
+  };
   addEventListener("pointerdown", merk, true); addEventListener("keydown", merk, true);
   function zeigen(j) {
     if (!el) {
@@ -9336,11 +9347,12 @@ function torKopf() {
     const nebenbei = /\/api\/tag\/update/.test(url) && !/daten=1/.test(url);
     if (nebenbei || !/\/api\//.test(url) || /\/api\/(abholen|weg|hallo|push|tag\/(stand|hinweise|empfaenger|geraet_pruefen|nachtrag|werkstatt)|postfach\/|klingel\/|tag\/(kausweise|kausweis\/anmelden|ausweis))/.test(url) || (jetzt - tipp > 2500 && !an && jetzt - zuletzt > 5000)) return p;
     offen++;
-    grund = grundVon(url); if (an) grundSetzen();
+    grund = fest || grundVon(url); if (an) grundSetzen();
     if (!uhr && !an) uhr = setTimeout(() => { uhr = 0; if (offen > 0) zeigen(true); }, 600);
     const fertig = () => {
       offen = Math.max(0, offen - 1);
       if (offen) return;
+      if (fest) { grund = fest; grundSetzen(); return; }
       clearTimeout(uhr); uhr = 0;
       if (an) setTimeout(() => { if (!offen) zeigen(false); }, Math.max(0, 500 - (Date.now() - seit)));
     };
