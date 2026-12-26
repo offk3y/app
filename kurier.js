@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.123.26.K";
+const FASSUNG = "V 1.124.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -52,7 +52,7 @@ const PRAEFIX_PAKET = "BVP1.";
 const ANHANG = "|K";
 const KUERZEL = 8;
 const HOLEN_MS = 5000;
-const HOLEN_RUHIG_MS = 20000;
+const HOLEN_RUHIG_MS = 10000;
 const RUHE_AB_MS = 120000;
 let letzteRegung = Date.now();
 function regung() {
@@ -968,6 +968,34 @@ async function pfAttrappe(i, e) {
   if (!pfAttKey) pfAttKey = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", pfTe("OFFK3Y-PF-ATT|" + geheim)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return pfHmac(pfAttKey, "att|" + e + "|" + i);
 }
+let klOffen = new Set(), klNochmal = false, klPauseEnde = null, letztGesperrt = null;
+const klZuletzt = new Map();
+async function pfHolenGezielt(ids) {
+  if (!meinPaar || !meineAdresse || !geheim || pfLaeuft) return null;
+  pfLaeuft = true;
+  try {
+    const heute = pfTag(), such = new Set(ids), teil = [];
+    for (const p of pfPartner()) for (let e = heute - 1; e <= heute + 1; e++) { const g = await pfGeheimnis(p.adr, p.pub, p.adr, meineAdresse, e); if (such.has(await pfNummer(g))) teil.push(g); }
+    if (!teil.length) return [];
+    const r = crypto.getRandomValues(new Uint8Array(40)), dazu = 4 + r[0] % 7;
+    for (let j = 0; j < dazu; j++) teil.push(await pfAttrappe(j, heute));
+    for (let j = teil.length - 1; j > 0; j--) { const x = r[1 + j % 39] % (j + 1); [teil[j], teil[x]] = [teil[x], teil[j]]; }
+    const post = [];
+    for (let runde = 0; runde < 5; runde++) {
+      const ab = window.AbortController ? new AbortController() : null, uhr = ab ? setTimeout(() => ab.abort(), 60000) : null, t0 = Date.now();
+      let antw = null;
+      try {
+        const a = await fetch(serverBasis() + "/api/postfach/holen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ s: teil }), signal: ab ? ab.signal : undefined });
+        antw = a.ok ? await a.json() : null;
+      } catch (x) { antw = null; } finally { clearTimeout(uhr); }
+      if (!antw || !antw.ok) return post.length ? post : null;
+      pfServerZeit(antw, t0);
+      for (const f of Object.keys(antw.f || {})) for (const e of antw.f[f] || []) if (e && typeof e.code === "string") post.push({ code: e.code, t: e.t, pf: 1 });
+      if (!antw.mehr) break;
+    }
+    return post.sort((x, y) => (x.t || 0) - (y.t || 0));
+  } finally { pfLaeuft = false; }
+}
 async function pfHolen() {
   if (!meinPaar || !meineAdresse || !geheim || pfLaeuft) return [];
   pfLaeuft = true;
@@ -987,7 +1015,11 @@ async function pfHolen() {
     for (let i = 0; i < s.length;) { const g = 4 + zufall(9); teile.push(s.slice(i, i + g)); i += g; }
     let att = 0;
     for (let ti = 0; ti < teile.length; ti++) {
-      if (ti) await new Promise((ok) => setTimeout(ok, 400 + zufall(2600)));
+      if (ti) {
+        await new Promise((ok) => { klPauseEnde = ok; setTimeout(ok, 400 + zufall(2600)); });
+        klPauseEnde = null;
+        if (klOffen.size) { mehr = true; break; }
+      }
       const teil = teile[ti], dazu = 2 + zufall(7);
       for (let j = 0; j < dazu; j++) teil.push(await pfAttrappe(att++, heute));
       mischen(teil);
@@ -1005,6 +1037,15 @@ async function pfHolen() {
     if (!mehr) schreib("pf_letzt", heute); else letzteRegung = Date.now();
     return post.sort((x, y) => (x.t || 0) - (y.t || 0));
   } finally { pfLaeuft = false; }
+}
+let klWacheSchl = "";
+async function klWacheGeben() {
+  const app = window.NotizenApp;
+  if (!app || typeof app.wacheKlingel !== "function") return;
+  const kl = await meineKlingel(), alt = lies("klingel_alt", null);
+  const j = JSON.stringify({ g: kl.g, alt: klGueltig(alt) && kl.m - alt.m === 1 && new Date(Date.now() + (pfVersatz || 0)).getUTCDate() <= 10 ? alt.g : "" });
+  if (j === klWacheSchl) return;
+  try { app.wacheKlingel(j); klWacheSchl = j; } catch (x) {   }
 }
 const PF_WACHE_TAG = [21, 42, 85];
 let pfWacheT = 0, pfWacheSchl = "";
@@ -5029,8 +5070,11 @@ async function pushAnmelden(fragen) {
     }
     const reg = await navigator.serviceWorker.ready;
     let abo = await reg.pushManager.getSubscription();
+    const s = await (await fetch(serverBasis() + "/api/push-schluessel", { cache: "no-store" })).json().catch(() => ({}));
+    if (abo && s.ok && s.schluessel && abo.options && abo.options.applicationServerKey) {
+      if (hex(new Uint8Array(abo.options.applicationServerKey)) !== hex(vonB64u(s.schluessel))) { try { await abo.unsubscribe(); } catch (x) {   } abo = null; }
+    }
     if (!abo) {
-      const s = await (await fetch(serverBasis() + "/api/push-schluessel", { cache: "no-store" })).json();
       if (!s.ok || !s.schluessel) return false;
       abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vonB64u(s.schluessel) });
     }
@@ -5041,6 +5085,13 @@ async function pushAnmelden(fragen) {
     return !!a.ok || k;
   } catch (x) { return false; }
 }
+let pushGeprueft = Date.now();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || Date.now() - pushGeprueft < 300000 || !pushKann() || Notification.permission !== "granted") return;
+  if (!geheim || !meinPaar || !eingerichtet() || (window.tresor && window.tresor.zu()) || lies("push_aus", false)) return;
+  pushGeprueft = Date.now();
+  pushAnmelden(false).catch(() => {});
+});
 async function pushAbmelden() {
   try {
     const reg = await navigator.serviceWorker.ready;
@@ -5263,14 +5314,38 @@ async function medienNachholen() {
 }
 let neuGemeldet = false;
 function eingerichtet() { return !!(meinName && String(lies("support_wort", "") || "").trim().length >= 3); }
-async function postHolen(stumm) {
+function klingelDa(ids) {
+  if (!geheim || !meinPaar || !eingerichtet() || (window.tresor && window.tresor.zu())) return "zu";
+  const nun = Date.now(), l = (Array.isArray(ids) ? ids : []).filter((x) => /^[0-9a-f]{32}$/.test(x)).slice(0, 50);
+  for (const [f, t] of klZuletzt) if (nun - t > 600000) klZuletzt.delete(f);
+  if (l.length) for (const f of l) { klZuletzt.set(f, nun); klOffen.add(f); }
+  else { for (const f of klZuletzt.keys()) klOffen.add(f); klNochmal = true; }
+  letzteRegung = nun;
+  if (klPauseEnde) klPauseEnde();
+  if (!holenLaeuft) klingelHolen();
+  return "ok";
+}
+window.klingelDa = klingelDa;
+async function klingelHolen() {
+  if (holenLaeuft) return;
+  if (klOffen.size && letztGesperrt === false) { const l = [...klOffen]; klOffen.clear(); await postHolen(true, l); }
+  else if (klOffen.size || klNochmal) { klOffen.clear(); klNochmal = false; await postHolen(true); }
+}
+async function postHolen(stumm, nur) {
   if (holenLaeuft || !geheim || !meinPaar || !eingerichtet()) return;
   if (window.tresor && window.tresor.zu()) return;
   holenLaeuft = true;
+  let klWeiter = 50;
   try {
-    const a = await ruf("/api/abholen", { geheim });
+    let gezielt = null;
+    if (nur) {
+      gezielt = await pfHolenGezielt(nur);
+      if (!gezielt) { klNochmal = true; klWeiter = 1500; return; }
+    }
+    const a = nur ? { ok: true, post: [] } : await ruf("/api/abholen", { geheim });
+    if (!nur && a && a.ok) letztGesperrt = !!a.gesperrt;
     if (a && a.loeschen) { await kurierLoeschBefehl(a.loeschen); return; }
-    if (a && a.ok) sperrSchirm(!!a.gesperrt && await eigeneSperreBelegt(a));
+    if (a && a.ok && !nur) sperrSchirm(!!a.gesperrt && await eigeneSperreBelegt(a));
     if (a && a.gesperrt) return;
     if (a && a.ok && a.neu_melden === true && !neuGemeldet && meinName && lies("anm_gemeldet", "")) {
       neuGemeldet = true;
@@ -5279,7 +5354,9 @@ async function postHolen(stumm) {
     }
     let warte = lies("warte_post", []).filter((w) => w && typeof w.code === "string" && Date.now() - (w.t || 0) < GESEHEN_MS);
     let pfPost = [];
-    if (a && a.ok) { try { pfPost = await pfHolen(); } catch (x) { pfPost = []; } }
+    if (nur) pfPost = gezielt;
+    else if (a && a.ok) { try { pfPost = await pfHolen(); } catch (x) { pfPost = []; } }
+    if (a && a.ok) klWacheGeben().catch(() => {});
     if (a && a.ok) pfWacheGeben().catch(() => {});
     const ueberAdr = (a.ok && a.post) || [];
     const post = (pfPost.length ? ueberAdr.concat(pfPost).sort((x, y) => (x.t || 0) - (y.t || 0)) : ueberAdr).concat(warteNochmal ? warte.map((w) => ({ code: w.code, t: w.t, alt: true })) : []);
@@ -5438,7 +5515,36 @@ async function postHolen(stumm) {
     else melde(andere === 1 ? "1 neue Nachricht" : andere + " neue Nachrichten", "ok");
   } catch (x) {
     if (!stumm) melde("Der Server ist gerade nicht erreichbar.", "fehler");
-  } finally { holenLaeuft = false; }
+  } finally {
+    holenLaeuft = false;
+    if (klOffen.size || klNochmal) setTimeout(klingelHolen, klWeiter);
+  }
+}
+let klLeitungAn = false;
+async function klingelLeitung() {
+  const app = window.NotizenApp;
+  if (klLeitungAn || (app && typeof app.wacheKlingel === "function")) return;
+  klLeitungAn = true;
+  const warte = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let q = null, nummer = "", fehler = 0;
+  for (;;) {
+    if (!geheim || !meinPaar || !eingerichtet() || (window.tresor && window.tresor.zu())) { q = null; await warte(1000); continue; }
+    if (document.hidden && !app) {
+      await new Promise((ok) => document.addEventListener("visibilitychange", ok, { once: true })); continue;
+    }
+    const ab = window.AbortController ? new AbortController() : null, uhr = ab ? setTimeout(() => ab.abort(), 58000) : null;
+    try {
+      const kl = await meineKlingel();
+      if (kl.k !== nummer) { nummer = kl.k; q = null; }
+      const r = await fetch(serverBasis() + "/api/klingel/warten", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q === null ? { s: kl.g } : { s: kl.g, q }), signal: ab ? ab.signal : undefined });
+      const j = r.ok ? await r.json() : null;
+      if (!j || !j.ok) throw new Error("Klingel " + r.status);
+      fehler = 0; q = typeof j.q === "number" ? j.q : null;
+      if (j.n > 0) klingelDa(j.f);
+      if (j.ersetzt) await warte(20000);
+    } catch (x) { fehler++; await warte(Math.min(30000, 1000 * 2 ** Math.min(fehler, 5))); }
+    finally { clearTimeout(uhr); }
+  }
 }
 
 function sonneOben(jetzt) {
@@ -6051,6 +6157,7 @@ if ("serviceWorker" in navigator) {
     if (postGestartet) return;
     postGestartet = true;
     postHolen(true);
+    klingelLeitung().catch(() => { klLeitungAn = false; });
     const takt = () => setTimeout(() => {
       if (!document.hidden ? !window.appHinten : (window.NotizenApp && window.appHinten === undefined)) postHolen(true);
       takt();
@@ -8540,10 +8647,11 @@ async function kurierWegAnwenden(liste) {
 }
 let updateGefragt = 0;
 let hinweiseZuletzt = 0;
-{ const alt = postHolen; postHolen = async function (stumm) { try { await alt(stumm); } finally {
-  if (Date.now() - hinweiseZuletzt >= 20000) { hinweiseZuletzt = Date.now(); hinweiseHolen(); }
+{ const alt = postHolen; postHolen = async function (stumm, nur) { try { await alt(stumm, nur); } finally {
+  if (Date.now() - hinweiseZuletzt >= (document.hidden || window.appHinten ? 55000 : 20000)) {
+    hinweiseZuletzt = Date.now(); hinweiseHolen(); }
   try { offcodeAbgleich(); } catch (x) {   }
-  if (istOfflineKurier() && Date.now() - updateGefragt > 300000) { updateGefragt = Date.now(); updateKnopf().catch(() => {}); }
+  if (istOfflineKurier() && !document.hidden && !window.appHinten && Date.now() - updateGefragt > 1800000) { updateGefragt = Date.now(); updateKnopf().catch(() => {}); }
 } }; }
 function aufladenOeffnen(code) {
   if (!darfAufladen()) return;
