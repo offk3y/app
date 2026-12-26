@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.124.26.K";
+const FASSUNG = "V 1.125.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -6051,7 +6051,7 @@ function neueVersionKnopf() {
   const app = istAppHuelle();
   const b = document.createElement("button"); b.type = "button"; b.id = "neu-version";
   b.innerHTML = '<i class="nv-punkt" aria-hidden="true"></i><b>' + (app ? "Update" : "Neue Version") + "</b><span>" + (app ? "Installieren" : "Aktualisieren") + "</span>";
-  b.onclick = async (ev) => { ev.stopPropagation(); if (b.classList.contains("laedt")) return; b.classList.add("laedt"); b.querySelector("span").textContent = app ? "Installiert …" : "Lädt …"; await fassungUmschalten(); location.reload(); };
+  b.onclick = async (ev) => { ev.stopPropagation(); if (b.classList.contains("laedt")) return; b.classList.add("laedt"); b.querySelector("span").textContent = app ? "Installiert …" : "Lädt …"; await fassungUmschalten(); try { if (window.ntNeuladen) window.ntNeuladen(); } catch (x) {   } location.reload(); };
   document.body.appendChild(b);
 }
 let pflichtOffen = false;
@@ -6061,7 +6061,7 @@ async function pflichtFenster() {
   await hinweisFenster(istAppHuelle() ? "Wichtiges Update" : "Wichtige neue Version",
     "Diese Fassung schließt eine Sicherheitslücke. OFFK3Y geht erst danach weiter – deine Chats und Kontakte bleiben erhalten.", "",
     istAppHuelle() ? "Update installieren" : "Jetzt aktualisieren");
-  await fassungUmschalten(); location.reload();
+  await fassungUmschalten(); try { if (window.ntNeuladen) window.ntNeuladen(); } catch (x) {   } location.reload();
 }
 async function appUpdatePruefen() {
   const A = window.NotizenApp;
@@ -7738,7 +7738,7 @@ $("#m-entkoppeln").onclick = async () => {
   tagGebunden = false; schreib("tag_gebunden", false); tagKnoepfeZeigen();
   schreib("tag_laufzeit", null);
   infoZeigen("Getrennt ✓");
-  setTimeout(() => location.reload(), 1500);
+  setTimeout(() => { try { if (window.ntNeuladen) window.ntNeuladen(); } catch (x) {   } location.reload(); }, 1500);
 };
 
 
@@ -9080,7 +9080,7 @@ $("#m-verloren").onclick = async () => {
   if (a.ok || nichtsMehr) {
     onlineZurueck();
     infoZeigen(a.ok ? "Gemeldet ✓ – dein OFFK3Y-Kurier ist jetzt wieder ein OFFK3Y ohne Gerät" : "Kein OFFK3Y-Gerät mehr verbunden – dein OFFK3Y-Kurier ist jetzt wieder ein OFFK3Y ohne Gerät");
-    setTimeout(() => location.reload(), 1800);
+    setTimeout(() => { try { if (window.ntNeuladen) window.ntNeuladen(); } catch (x) {   } location.reload(); }, 1800);
     return;
   }
   melde(a.fehler || "Melden ging nicht – bitte nochmal versuchen", "fehler");

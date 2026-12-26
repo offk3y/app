@@ -255,7 +255,7 @@ window.torNeuMerken = window.torNeuMerken || function () {
     const e = ebeneBauen(true); e.classList.add("ueber-start", "kc-weich");
     offen = e;
     try { await codeAbwarten(e); } finally { if (!neuLaden) { e.remove(); offen = null; klickSchlucken(); } }
-    if (neuLaden) { try { sessionStorage.setItem("ks_ende", "1"); } catch (x) {   } location.reload(); return; }
+    if (neuLaden) { try { sessionStorage.setItem("ks_ende", "1"); } catch (x) {   } try { if (window.ntNeuladen) window.ntNeuladen(); } catch (x) {   } location.reload(); return; }
     nachWort();
   }
   function nachWort() {
@@ -266,7 +266,7 @@ window.torNeuMerken = window.torNeuMerken || function () {
     setTimeout(async () => {
       const ok = await einrichtenGanz("neu");
       if (!ok && tr()) { await window.tresor.aufloesen(); schreib("kurz_code", null); }
-      if (nachWortNeuLaden) { nachWortNeuLaden = false; try { sessionStorage.setItem("bvk_tr_frei", String(Date.now())); } catch (x) {   } location.reload(); return; }
+      if (nachWortNeuLaden) { nachWortNeuLaden = false; try { sessionStorage.setItem("bvk_tr_frei", String(Date.now())); } catch (x) {   } try { if (window.ntNeuladen) window.ntNeuladen(); } catch (x) {   } location.reload(); return; }
       try { melde(ok ? "Neuer Kurz-Code gespeichert ✓" : "Kurz-Code ist aus – wieder einschalten: auf „OFFK3Y“ tippen → Sicherheit", ok ? "ok" : "fehler"); } catch (x) {   }
     }, 1800);
   }
@@ -277,7 +277,7 @@ window.torNeuMerken = window.torNeuMerken || function () {
     offen = e;
     wurzel.classList.add("kc-zu"); wurzel.classList.remove("kc-vorhang");
     await codeAbwarten(e);
-    if (neuLaden) { try { sessionStorage.setItem("ks_ende", "1"); } catch (x) {   } location.reload(); return; }
+    if (neuLaden) { try { sessionStorage.setItem("ks_ende", "1"); } catch (x) {   } try { if (window.ntNeuladen) window.ntNeuladen(); } catch (x) {   } location.reload(); return; }
     await oeffnen(e);
     nachWort();
   }
