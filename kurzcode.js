@@ -26,7 +26,7 @@ window.torNeuMerken = window.torNeuMerken || function () {
   const notfall = () => { try { const n = lies("kurz_notfall", null); return n && n.n && (n.h || n.tr) ? n : null; } catch (x) { return null; } };
   const NOTFALL_WEG = ["codes_draussen", "nachrichten", "kontakte", "gruppen", "oeffentlich", "mitteilungen", "mt_gesehen", "entwuerfe", "chat_zuletzt", "anfragen", "klopfer",
     "code_fragen", "duelle", "duell_zaehler", "geraet_codes", "geraet_kuerzel", "gesehen", "gesperrt", "gruppe_einl", "gruppe_verm", "gruppen_raus", "gruppenbilder",
-    "profilbilder", "problem_antwort", "unbekannt_zuletzt", "verbinden_offen", "verloren_bekannt", "verteiler_gesendet", "vorstellungen", "warte_post", "ow_zugang", "huelle", "huelle_ok", "brief", "kurz_notfall",
+    "profilbilder", "problem_antwort", "unbekannt_zuletzt", "verbinden_offen", "verloren_bekannt", "verteiler_gesendet", "vorstellungen", "warte_post", "eingang", "ow_zugang", "huelle", "huelle_ok", "brief", "kurz_notfall",
     "geraet_pruef_warte", "geraet_teil_an", "geraet_teil_fehl", "medien_warte", "weitergabe_benutzt", "support_wort",
     "weg_meine", "weg_auftraege",
     "geraet_journal", "geraet_stand", "einladungen", "einl_abgewiesen", "offcode_still", "verbinden_nein", "nein_zaehler", "problem_offen", "ok_chat_hallo",

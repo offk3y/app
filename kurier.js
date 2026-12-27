@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.125.26.K";
+const FASSUNG = "V 1.126.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -991,6 +991,7 @@ async function pfHolenGezielt(ids) {
       if (!antw || !antw.ok) return post.length ? post : null;
       pfServerZeit(antw, t0);
       for (const f of Object.keys(antw.f || {})) for (const e of antw.f[f] || []) if (e && typeof e.code === "string") post.push({ code: e.code, t: e.t, pf: 1 });
+      eingangDazu(post);
       if (!antw.mehr) break;
     }
     return post.sort((x, y) => (x.t || 0) - (y.t || 0));
@@ -1020,6 +1021,7 @@ async function pfHolen() {
         klPauseEnde = null;
         if (klOffen.size) { mehr = true; break; }
       }
+      if (window.tresor && window.tresor.zu()) return post;
       const teil = teile[ti], dazu = 2 + zufall(7);
       for (let j = 0; j < dazu; j++) teil.push(await pfAttrappe(att++, heute));
       mischen(teil);
@@ -1033,6 +1035,7 @@ async function pfHolen() {
       pfServerZeit(antw, t0);
       if (antw.mehr) mehr = true;
       for (const f of Object.keys(antw.f || {})) for (const e of antw.f[f] || []) if (e && typeof e.code === "string") post.push({ code: e.code, t: e.t, pf: 1 });
+      eingangDazu(post);
     }
     if (!mehr) schreib("pf_letzt", heute); else letzteRegung = Date.now();
     return post.sort((x, y) => (x.t || 0) - (y.t || 0));
@@ -5177,7 +5180,15 @@ function gesehenLaden() {
   if (!gesehenMem) { gesehenMem = lies("gesehen", {}); const grenze = Date.now() - GESEHEN_MS; for (const n of Object.keys(gesehenMem)) if (gesehenMem[n] < grenze) delete gesehenMem[n]; }
   return gesehenMem;
 }
-function gesehenSpeichern() { if (!gesehenUhr) gesehenUhr = setTimeout(() => { gesehenUhr = null; schreib("gesehen", gesehenMem || {}); }, 300); }
+let gesehenHalten = false;
+function gesehenSpeichern() { if (gesehenHalten) return; if (!gesehenUhr) gesehenUhr = setTimeout(() => { gesehenUhr = null; schreib("gesehen", gesehenMem || {}); }, 300); }
+const EINGANG_VERSUCHE = 10;
+function eingangLesen() { const l = lies("eingang", []); return Array.isArray(l) ? l.filter((w) => w && typeof w.code === "string") : []; }
+function eingangDazu(liste) {
+  const l = eingangLesen(), da = new Set(l.map((w) => w.code)), dazu = [];
+  for (const e of liste || []) if (e && typeof e.code === "string" && !da.has(e.code)) { da.add(e.code); dazu.push({ code: e.code, t: e.t, pf: e.pf }); }
+  if (dazu.length) schreib("eingang", l.concat(dazu));
+}
 function schonGesehen(auf) {
   if (!auf || !auf.kennung) return false;
   if (auf.zeit && Date.now() - auf.zeit > GESEHEN_MS) return true;
@@ -5326,6 +5337,29 @@ function klingelDa(ids) {
   return "ok";
 }
 window.klingelDa = klingelDa;
+let postGut = false, hauptDa = false, uhrSeit = 0, uhrTakt = null, startBildFertig = null;
+const startBildEnde = new Promise((ok) => { startBildFertig = ok; });
+function startBildWarten() { return startBildEnde; }
+function postUhr() {
+  uhrSeit = Date.now();
+  if (uhrTakt) return;
+  const zeigen = () => {
+    if (Date.now() - uhrSeit > 45000) { postUhrWeg(); return; }
+    if (window.mlUhr) window.mlUhr(hauptDa && !ntVorne() && !(window.kurzCode && window.kurzCode.offen()) ? "Nachrichten werden abgeholt …" : "");
+  };
+  uhrTakt = setInterval(zeigen, 200); zeigen();
+}
+function postUhrWeg() {
+  if (uhrTakt) { clearInterval(uhrTakt); uhrTakt = null; }
+  if (window.mlUhr) window.mlUhr("");
+}
+function postFrueh() {
+  if (!eingerichtet() || !window.kurzCode || (window.tresor && window.tresor.zu())) return;
+  let geradeAuf = false; try { geradeAuf = sessionStorage.getItem("ks_ende") === "1"; } catch (x) {   }
+  if (window.kurzCode.an() && !geradeAuf) return;
+  postUhr(); postRunde();
+}
+async function postRunde() { if (eingangLesen().length) await postHolen(true, []); await postHolen(true); }
 async function klingelHolen() {
   if (holenLaeuft) return;
   if (klOffen.size && letztGesperrt === false) { const l = [...klOffen]; klOffen.clear(); await postHolen(true, l); }
@@ -5344,6 +5378,7 @@ async function postHolen(stumm, nur) {
     }
     const a = nur ? { ok: true, post: [] } : await ruf("/api/abholen", { geheim });
     if (!nur && a && a.ok) letztGesperrt = !!a.gesperrt;
+    if (!nur && a && a.ok && Array.isArray(a.post) && a.post.length) eingangDazu(a.post);
     if (a && a.loeschen) { await kurierLoeschBefehl(a.loeschen); return; }
     if (a && a.ok && !nur) sperrSchirm(!!a.gesperrt && await eigeneSperreBelegt(a));
     if (a && a.gesperrt) return;
@@ -5358,8 +5393,16 @@ async function postHolen(stumm, nur) {
     else if (a && a.ok) { try { pfPost = await pfHolen(); } catch (x) { pfPost = []; } }
     if (a && a.ok) klWacheGeben().catch(() => {});
     if (a && a.ok) pfWacheGeben().catch(() => {});
+    if (!nur && a && a.ok) { postGut = true; postUhrWeg(); }
+    await startBildWarten();
+    if (window.tresor && window.tresor.zu()) return;
     const ueberAdr = (a.ok && a.post) || [];
-    const post = (pfPost.length ? ueberAdr.concat(pfPost).sort((x, y) => (x.t || 0) - (y.t || 0)) : ueberAdr).concat(warteNochmal ? warte.map((w) => ({ code: w.code, t: w.t, alt: true })) : []);
+    const lager = eingangLesen(), imLager = new Set(lager.map((w) => w.code));
+    const frisch = ueberAdr.concat(pfPost).filter((p) => p && !imLager.has(p.code));
+    if (lager.length) schreib("eingang", lager.map((w) => Object.assign({}, w, { n: (w.n || 0) + 1 })).filter((w) => w.n <= EINGANG_VERSUCHE));
+    const wieder = lager.some((w) => w.n);
+    gesehenHalten = true;
+    const post = lager.concat(frisch).sort((x, y) => (x.t || 0) - (y.t || 0)).concat(warteNochmal ? warte.map((w) => ({ code: w.code, t: w.t, alt: true })) : []);
     if (warteNochmal) warte = [];
     warteNochmal = false;
     if (!post.length) { klopfFensterPruefen(); medienNachholen(); geraetTeilAustauschen(); return; }
@@ -5374,6 +5417,7 @@ async function postHolen(stumm, nur) {
         try { auf = await paketOeffnen(p.code); } catch (x) { auf = null; }
         if (!auf) auf = await unbekanntOeffnen(p.code);
         if (schonGesehen(auf)) continue;
+        if (p.n && auf && auf.mid && auf.k && nachrichten.some((e) => e.r === "ein" && e.mid === auf.mid && (e.von || e.wer) === auf.k.adresse)) continue;
       }
       if (auf && auf.k && istGesperrt(auf.k.adresse)) { gesperrtVerwerfen(auf); continue; }
       if (auf && auf.k && window.profilbildNachziehen) window.profilbildNachziehen(auf.k);
@@ -5499,9 +5543,11 @@ async function postHolen(stumm, nur) {
       if (offenerChat && !$("#t-chat").classList.contains("weg")) blasenZeigen(true);
       if (bereich === "oeff") oeffListeZeigen();
     }
+    if (neue || wieder) speichern();
+    gesehenHalten = false; schreib("gesehen", gesehenLaden());
+    if (lager.length) schreib("eingang", []);
     if (reaktNeu && !neue && !ntVorne()) { try { if (navigator.vibrate) navigator.vibrate(60); } catch (x) {   } }
     if (!neue) return;
-    speichern();
     chatListeZeigen();
     if (offenerChat && !$("#t-chat").classList.contains("weg")) chatOeffnen(offenerChat);
     if (neue > neuBeitr && !ntVorne()) { try { if (navigator.vibrate) navigator.vibrate(60); } catch (x) {   } }
@@ -5517,6 +5563,7 @@ async function postHolen(stumm, nur) {
     if (!stumm) melde("Der Server ist gerade nicht erreichbar.", "fehler");
   } finally {
     holenLaeuft = false;
+    if (gesehenHalten) { gesehenHalten = false; gesehenMem = null; }
     if (klOffen.size || klNochmal) setTimeout(klingelHolen, klWeiter);
   }
 }
@@ -6000,10 +6047,12 @@ $("#b-pruefen").onclick = async () => {
   b.disabled = false;
 };
 
+let hintenSeit = 0;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { kameraStop(); return; }
+  if (document.hidden) { hintenSeit = Date.now(); kameraStop(); return; }
   if (!$("#kamera-box").classList.contains("weg")) kameraStart();
   letzteRegung = Date.now();
+  if (hintenSeit && Date.now() - hintenSeit > 20000 && geheim && meinPaar && eingerichtet()) postUhr();
   postHolen(true);
 });
 window.addEventListener("pagehide", kameraStop);
@@ -6139,10 +6188,11 @@ if ("serviceWorker" in navigator) {
   speichern();
   chatListeZeigen();
   kontakteZeigen();
-
+  if (introFertig) startBildFertig(); else postFrueh();
 
   const hauptOeffnen = () => {
     zeigeBereich("chats");
+    hauptDa = true;
     const h = $("#s-haupt");
     h.classList.remove("aufbau", "aufgebaut");
     void h.offsetWidth;
@@ -6156,7 +6206,8 @@ if ("serviceWorker" in navigator) {
   const postStarten = () => {
     if (postGestartet) return;
     postGestartet = true;
-    postHolen(true);
+    startBildFertig();
+    if (!postGut) { postUhr(); postRunde(); }
     klingelLeitung().catch(() => { klLeitungAn = false; });
     const takt = () => setTimeout(() => {
       if (!document.hidden ? !window.appHinten : (window.NotizenApp && window.appHinten === undefined)) postHolen(true);
@@ -6238,6 +6289,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 window.addEventListener("pagehide", zuletztMerken);
+window.addEventListener("pageshow", (ev) => { if (ev.persisted) location.reload(); });
 
 function nameSauber(s) {
   return String(s || "").normalize("NFKC")
