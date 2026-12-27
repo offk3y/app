@@ -101,6 +101,7 @@
   }
   const neu = () => { const p = app ? String(app.kammerNeu()) : ""; return /^04[0-9a-f]{128}$/.test(p) ? p : ""; };
   const da = (pub) => (app ? Number(app.kammerDa(pub)) : 0);
+  const schwach = (pub) => !!(app && pub && typeof app.kammerSchwach === "function" && app.kammerSchwach(pub));
   const chipWeg = (pub) => { if (app && pub) app.kammerWeg(pub); };
   async function umziehen(privat, pub, hinschreiben) {
     if (!app || !privat || privat.chip) return false;
@@ -126,6 +127,6 @@
     merk.clear(); if (app) app.kammerLeeren();
     for (const d of ["bvk_ton", "bvk_schluessel", DB]) { try { indexedDB.deleteDatabase(d); } catch (x) {   } }
   }
-  window.kammer = { NAMEN, art, betrifft: (n) => art !== "aus" && NAMEN.has(n), lesen, schreiben, weg, bereit, fest: () => reihe, zu, auf, rechnen, neu, da, chipWeg, umziehen, umgezogen, sitzung, sitzungLeeren, loeschen,
+  window.kammer = { NAMEN, art, betrifft: (n) => art !== "aus" && NAMEN.has(n), lesen, schreiben, weg, bereit, fest: () => reihe, zu, auf, rechnen, neu, da, schwach, chipWeg, umziehen, umgezogen, sitzung, sitzungLeeren, loeschen,
     kaputt: () => kaputt };
 })();

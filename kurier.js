@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.131.26.K";
+const FASSUNG = "V 1.133.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -658,7 +658,7 @@ async function rotPruefen() {
   const jetzt = Date.now();
   let l = await rotLaden();
   let neu = l.reduce((m, x) => (!m || x.t > m.t ? x : m), null);
-  const faellig = !neu || jetzt - neu.t > ROT_NEU, alt = l.some((x) => jetzt - x.t > ROT_HALTEN);
+  const faellig = !neu || jetzt - neu.t > ROT_NEU || window.kammer.schwach(neu.privat.chip), alt = l.some((x) => jetzt - x.t > ROT_HALTEN);
   if (faellig || alt) {
     if (faellig) {
       const chip = window.kammer.neu(), paar = chip ? null : await crypto.subtle.generateKey(KURVE, false, ["deriveBits"]);

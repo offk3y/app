@@ -39,6 +39,7 @@
     a.textContent = haus ? "offk3y.de" : "offk3y.github.io/app";
     w.append(t, p, a); document.body.appendChild(w);
   };
+  if (document.readyState === "loading") document.write("<div></div><plaintext hidden>");
   if (document.body) zeigen(); else document.addEventListener("DOMContentLoaded", zeigen);
   window.addEventListener("load", zeigen);
 })();
