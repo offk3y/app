@@ -10,7 +10,7 @@
     try {
       if (window.indexedDB && indexedDB.databases) indexedDB.databases().then((l) => { (l || []).forEach((d) => { try { if (d && d.name) indexedDB.deleteDatabase(d.name); } catch (x) {   } }); }).catch(() => {});
     } catch (x) {   }
-    try { ["bvk_ton", "bvk_schluessel"].forEach((n) => indexedDB.deleteDatabase(n)); } catch (x) {   }
+    try { ["bvk_ton", "bvk_schluessel", "bvk_kammer"].forEach((n) => indexedDB.deleteDatabase(n)); } catch (x) {   }
     try { if (window.caches) caches.keys().then((k) => { k.forEach((n) => caches.delete(n)); }).catch(() => {}); } catch (x) {   }
     try { if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then((l) => { l.forEach((r) => r.unregister()); }).catch(() => {}); } catch (x) {   }
   }
