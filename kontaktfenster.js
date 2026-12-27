@@ -129,6 +129,7 @@
     else if (typeof kontaktGeraetAbgelaufen === "function" && kontaktGeraetAbgelaufen(adr)) marken.appendChild(el("span", "kf-mk rot", "OFFK3Y-Gerät abgelaufen"));
     if (typeof istGesperrt === "function" && istGesperrt(adr)) marken.appendChild(el("span", "kf-mk rot", "Blockiert"));
     if (window.codecPQ && window.codecPQ.geschuetzt(k)) marken.appendChild(el("span", "kf-mk gut", "Quantensicher"));
+    if (typeof gsAktiv === "function" && gsAktiv(k) && window.codecPQ && window.codecPQ.geschuetzt(k)) marken.appendChild(el("span", "kf-mk gut", "Persönlich gescannt"));
     if (k.pub && k.geprueft === k.pub) {
       const pm = el("button", "kf-mk gut kf-mk-knopf", "✓ Persönlich geprüft"); pm.type = "button"; pm.onclick = () => pruefenUmschalten(k); marken.appendChild(pm);
     }

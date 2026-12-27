@@ -1812,9 +1812,18 @@
   "⚠ Update fehlt": "⚠ Update missing",
   "⚠ Ein Update kommt nicht an": "⚠ An update is not arriving",
   "Diese Fassung ist echt, aber der OFFK3Y-Offline-Server hat schon eine neuere unterschrieben und der Server liefert sie nicht. Bitte über „Problem melden“ Bescheid geben.": "This version is genuine, but the OFFK3Y offline server has already signed a newer one and the server is not delivering it. Please let us know via “Report a problem”.",
-  "Zuletzt vom Offline-Server bestätigt:": "Last confirmed by the offline server:"
+  "Zuletzt vom Offline-Server bestätigt:": "Last confirmed by the offline server:",
+  "Persönlich gescannt": "Scanned in person"
  },
  "muster": [
+  {
+   "de": "^„(.+)“ persönlich gescannt ✓$",
+   "en": "“$1” scanned in person ✓"
+  },
+  {
+   "de": "^🔑 Das Geheimnis aus eurem persönlichen Scannen gibt es bei „(.+)“ nicht mehr\\. Scannt beim nächsten Treffen eure Codes noch einmal\\.$",
+   "en": "🔑 The secret from scanning each other in person no longer exists on “$1”'s side. Scan each other's codes again next time you meet."
+  },
   {
    "de": "^⚠ Noch ohne Ausweis – nur annehmen, wenn du die Person kennst\\. Sagst du ja, seid ihr verbunden und könnt euch schreiben\\. Sagst du nein, kann „(.+)“ dich nicht kontaktieren\\.$",
    "en": "⚠ No ID yet – only accept if you know the person. If you say yes, you're connected and can write to each other. If you say no, “$1” can't contact you."

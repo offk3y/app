@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.129.26.K";
+const FASSUNG = "V 1.130.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -550,7 +550,66 @@ function kProt(text) {
 window.addEventListener("error", (e) => kProt("FEHLER " + (e.message || "?") + " (" + String(e.filename || "").split("/").pop() + ":" + (e.lineno || "?") + ")"));
 window.addEventListener("unhandledrejection", (e) => { const r = e.reason; kProt("FEHLER (async) " + String((r && r.message) || r || "?").slice(0, 120)); });
 function meinCodeText() {
-  return PRAEFIX_ADRESSE + meineAdresse + "." + encodeURIComponent(meinName || "") + "." + meinOeffentlich;
+  return PRAEFIX_ADRESSE + meineAdresse + "." + encodeURIComponent(meinName || "") + "." + gsNeu() + meinOeffentlich;
+}
+const GS_GILT = 10 * 60000, GS_OFFEN = 7 * 86400000, GS_WECHSEL = 60000;
+let kontaktGs = null;
+function gsNeu() {
+  try {
+    const i = crypto.getRandomValues(new Uint8Array(8)), s = crypto.getRandomValues(new Uint8Array(32)), j = Date.now(), o = lies("gs_offen", {});
+    for (const x of Object.keys(o)) if (!o[x] || j - (Number(o[x].t) || 0) > GS_OFFEN) delete o[x];
+    const ks = Object.keys(o).sort((a, b) => o[a].t - o[b].t); while (ks.length >= 80) delete o[ks.shift()];
+    const t = Math.floor(j / 1000), r = new Uint8Array(44); r.set(i); r.set([t >>> 24, (t >>> 16) & 255, (t >>> 8) & 255, t & 255], 8); r.set(s, 12);
+    o[hex(i)] = { s: b64(s), t: j, u: "" }; schreib("gs_offen", o); if (!lies("gs_offen", {})[hex(i)]) return "";
+    return "GS1" + b64uKurz(r) + ".";
+  } catch (x) { return ""; }
+}
+function gsLesen(teil) {
+  try {
+    if (!/^GS1[A-Za-z0-9_-]{59}$/.test(teil)) return null;
+    const r = vonB64u(teil.slice(3)); if (r.length !== 44) return null;
+    const t = ((r[8] << 24) | (r[9] << 16) | (r[10] << 8) | r[11]) >>> 0;
+    return Math.abs(Date.now() - t * 1000) <= GS_GILT ? { i: hex(r.slice(0, 8)), s: b64(r.slice(12)), t: t * 1000 } : null;
+  } catch (x) { return null; }
+}
+function gsDazu(k, g) {
+  const l = Array.isArray(k.gs) ? k.gs : []; if (l.some((e) => e.i === g.i)) return false;
+  const alle = l.concat([{ i: g.i, s: g.s, t: g.t, o: 0 }]).sort((a, b) => b.t - a.t);
+  k.gs = alle.filter((e) => e.o).slice(0, 2).concat(alle.filter((e) => !e.o && Date.now() - e.t < 14 * 86400000).slice(0, 2)); return true;
+}
+async function gsHmac(s, text) {
+  const h = await crypto.subtle.importKey("raw", vonB64(s), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", h, text));
+}
+async function gsProbe(s, von, vonPub, an, anPub) { return hex((await gsHmac(s, new TextEncoder().encode("OFFK3Y GS1|" + [von, vonPub, an, anPub].join("|")))).slice(0, 16)); }
+async function gsMischen(s, p) { const v = new TextEncoder().encode("OFFK3Y GS1 mix|"), r = new Uint8Array(v.length + p.length); r.set(v); r.set(p, v.length); return gsHmac(s, r); }
+const gsAktiv = (k) => (Array.isArray(k && k.gs) ? k.gs : []).filter((e) => e.o).sort((a, b) => b.t - a.t)[0] || null;
+async function gsNachweise(k) {
+  const aus = []; for (const e of Array.isArray(k.gs) ? k.gs : []) aus.push([e.i, await gsProbe(e.s, meineAdresse, meinOeffentlich, k.adresse, k.pub)]);
+  return aus;
+}
+async function gsVerarbeiten(k, liste, zeit) {
+  const l = (Array.isArray(liste) ? liste : []).slice(0, 4).filter((x) => Array.isArray(x) && /^[0-9a-f]{16}$/.test(x[0] || "") && /^[0-9a-f]{32}$/.test(x[1] || ""));
+  let anders = false, antworten = false;
+  for (const [i, p] of l) {
+    let e = (Array.isArray(k.gs) ? k.gs : []).find((x) => x.i === i);
+    if (e && e.o) continue;
+    const o = e ? null : lies("gs_offen", {})[i], s = e ? e.s : o && (!o.u || o.u === k.adresse) && Date.now() - o.t < GS_OFFEN ? o.s : "";
+    if (!s || await gsProbe(s, k.adresse, k.pub, meineAdresse, meinOeffentlich) !== p) continue;
+    if (!e) {
+      const oo = lies("gs_offen", {}); if (!oo[i] || (oo[i].u && oo[i].u !== k.adresse)) continue;
+      oo[i].u = k.adresse; schreib("gs_offen", oo);
+      gsDazu(k, { i, s, t: oo[i].t }); e = k.gs.find((x) => x.i === i); antworten = true; if (!e) continue;
+    }
+    e.o = Date.now(); anders = true;
+  }
+  const da = new Set(l.map((x) => x[0])), weg = (Array.isArray(k.gs) ? k.gs : []).filter((e) => e.o && !da.has(e.i) && Number(zeit) > e.o + 120000);
+  if (weg.length) {
+    k.gs = k.gs.filter((e) => !weg.includes(e)); anders = true;
+    if (!gsAktiv(k)) merken({ wer: k.adresse, r: "ein", art: "spiel", t: Date.now(), text: "🔑 Das Geheimnis aus eurem persönlichen Scannen gibt es bei „" + k.name + "“ nicht mehr. Scannt beim nächsten Treffen eure Codes noch einmal." });
+  }
+  if (anders) schreib("kontakte", kontakte);
+  if (antworten) huelleZustandSenden(k);
 }
 
 async function schluesselAusRoh(a, b) {
@@ -884,7 +943,7 @@ async function paketBauen(k, art, inhalt, gruppe, mid) {
   const p2 = !rid && !!(k.k2 && meinOeffentlich);
   const pqK = pqKontaktVon(k), pqTag = heuteTag();
   let pqP = null;
-  if (pqK && (rid || p2) && await pqBereit()) { try { pqP = await window.codecPQ.pFuer(pqK, pqTag * 24); } catch (x) { pqP = null; } }
+  if (pqK && (rid || p2) && await pqBereit()) { try { pqP = await window.codecPQ.pFuer(pqK, pqTag * 24); if (pqP) { const e = gsAktiv(pqK); if (e) pqP = await gsMischen(e.s, pqP); } } catch (x) { pqP = null; } }
   const schluessel = rid ? await schluesselAusRoh3(a, b, ephRoh, rid, meinOeffentlich, k.pub, pqP) : p2 ? await schluesselAusRoh2(a, b, ephRoh, meinOeffentlich, k.pub, pqP) : await schluesselAusRoh(a, b);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const n = hex(crypto.getRandomValues(new Uint8Array(12)));
@@ -894,6 +953,7 @@ async function paketBauen(k, art, inhalt, gruppe, mid) {
   if (pqK && art !== "h" && await pqBereit()) {
     try { const t = await window.codecPQ.teilFuer(pqK, pqTag * 24); if (t) { daten.pq = b64(t); schreib("kontakte", kontakte); } } catch (x) {   }
   }
+  if (pqK && Array.isArray(pqK.gs) && pqK.gs.length && meinOeffentlich) { try { daten.gs = await gsNachweise(pqK); } catch (x) {   } }
   if (gruppe) { daten.g = { i: gruppe.id, n: gruppe.name, m: [meineAdresse].concat(gruppe.m) }; if (gruppe.gr) daten.g.gr = gruppe.gr; }
   if (gruppe) {
     daten.g.p = {}; if (meinOeffentlich) daten.g.p[meineAdresse] = meinOeffentlich;
@@ -1199,6 +1259,9 @@ async function paketOeffnen(text, extra) {
       let offen = null;
       if (qTag !== null) {
         const qk = kontakte.includes(k) ? await window.codecPQ.kandidaten([k], qTag * 24) : [];
+        if (qk.length && Array.isArray(k.gs)) {
+          const mit = []; for (const e of k.gs) for (const c of qk) mit.push({ k, p: await gsMischen(e.s, c.p) }); qk.unshift(...mit);
+        }
         for (const c of qk) {
           try { offen = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, p3 ? await schluesselAusRoh3(a, b, vonHex(teile[0]), rid, k.pub, meinOeffentlich, c.p)
             : await schluesselAusRoh2(a, b, vonHex(teile[0]), k.pub, meinOeffentlich, c.p), zu); break; } catch (y) { offen = null; }
@@ -1235,6 +1298,7 @@ async function paketOeffnen(text, extra) {
       }
       if (!extra && d.sb && await briefVomKontakt(k, d.sb) && hbA && typeof hfA === "string"
           && await huelleFp(k.adresse, Number(htA) || heuteTag()) === hfA) huelleOkMerken(k.adresse, hbA);
+      if (!extra && kontakte.includes(k) && (d.gs || k.gs)) { try { await gsVerarbeiten(k, d.gs, d.z); } catch (y) {   } }
       if (d.k2 === 1 && !extra && !k.k2) { k.k2 = true; schreib("kontakte", kontakte); }
       if (d.r && !extra) rotMerken(k, d.r);
       if (d.pf === 1 && !extra && k.pbv !== undefined) { delete k.pbv; delete k.pbn; schreib("kontakte", kontakte); }
@@ -2636,9 +2700,11 @@ function adresseAufnehmen(text) {
   const letzt = teile[teile.length - 1] || "";
   const pub = /^04[0-9a-f]{128}$/.test(letzt) ? letzt : "";
   const roh = pub ? teile.slice(1, -1) : teile.slice(1);
+  kontaktGs = null;
+  if (pub && roh.length && /^GS1[A-Za-z0-9_-]{59}$/.test(roh[roh.length - 1])) { const g = gsLesen(roh.pop()); if (!kontaktFern) kontaktGs = g; }
   const name = decodeURIComponent(roh.join(".") || "").trim().slice(0, 48) || "Ohne Namen";
   if (!/^[0-9a-f]{32}$/.test(adr)) { scanText("Dieser Code ist beschädigt", "fehler"); return; }
-  adresseUebernehmen(adr, name, pub);
+  try { adresseUebernehmen(adr, name, pub); } finally { kontaktGs = null; }
 }
 const PRAEFIX_EINLADUNG = "BVK2.", EINL_DAUER = 2 * 86400000;
 let kontaktEinl = "";
@@ -2682,16 +2748,19 @@ function adresseUebernehmen(adr, name, pub) {
   if (adr === meineAdresse) { scanText("Das ist dein eigener Code", "fehler"); if (fern) melde("Das ist dein eigener Code", "fehler"); return; }
   const da = kontakte.find((k) => k.adresse === adr);
   if (da && da.pub === pub && offline && !da.offline) { da.offline = true; schreib("kontakte", kontakte); }
+  const gsWar = da && da.pub === pub && kontaktGs && gsDazu(da, kontaktGs);
+  if (gsWar) { schreib("kontakte", kontakte); if (!da.getrennt && !da.einseitig) huelleZustandSenden(da); }
   if (da && da.pub === pub && da.getrennt) {
     delete da.getrennt; da.einseitig = true; delete da.klopfT; schreib("kontakte", kontakte);
     scanText("„" + da.name + "“ wieder verbunden ✓", "ok"); melde("„" + da.name + "“ wieder verbunden ✓", "ok"); return;
   }
+  if (gsWar) { scanText("„" + da.name + "“ persönlich gescannt ✓", "ok"); melde("„" + da.name + "“ persönlich gescannt ✓", "ok"); return; }
   if (da && da.pub === pub) { scanText("„" + da.name + "“ hast du schon", "fehler"); if (fern) melde("„" + da.name + "“ hast du schon", "fehler"); return; }
   if (da && da.pub && fern) {
     hinweisFenster("Neuer Schlüssel für „" + da.name + "“", "Dieser Code hat einen anderen Schlüssel als dein Kontakt „" + da.name + "“. Einen neuen Schlüssel übernimmst du nur, wenn ihr euch gegenübersteht und du den Code direkt mit der Kamera scannst.", "fehler");
     return;
   }
-  neuerKontakt = { adresse: adr, name, pub, ersetzt: !!da, fern, offline: offline || !!(da && da.offline), einl: kontaktEinl };
+  neuerKontakt = { adresse: adr, name, pub, ersetzt: !!da, fern, offline: offline || !!(da && da.offline), einl: kontaktEinl, gs: kontaktGs };
   const gleichName = !da && kontakte.find((c) => c.adresse !== adr && c.name.trim().toLowerCase() === name.trim().toLowerCase());
   neuerKontakt.altAdr = gleichName ? gleichName.adresse : "";
   let ers = document.querySelector("#neu-ersetzen");
@@ -2726,6 +2795,7 @@ $("#b-kon-ok").onclick = () => {
   if (ersetzt) kontaktErsetzen(ersetzt, neu);
   if (neuerKontakt.offline) neu.offline = true;
   if (neu.pub) neu.einseitig = true;
+  if (neuerKontakt.gs && neu.pub) gsDazu(neu, neuerKontakt.gs);
   if (neuerKontakt.einl) neu.einl = neuerKontakt.einl;
   kontakte.push(neu);
   kontakte.sort(nachNamen);
@@ -2755,7 +2825,10 @@ function meinCodeZeigen() {
   $("#mein-nummer").textContent = "…";
   sicherheitsnummer(meineAdresse, meinOeffentlich).then((n) => { $("#mein-nummer").textContent = nummerMitPruef(n); });
   $("#mein-voll").classList.remove("weg");
+  clearInterval(gsUhr);
+  gsUhr = setInterval(() => { const v = $("#mein-voll"); if (v.classList.contains("weg") || v.classList.contains("fremd")) { clearInterval(gsUhr); return; } if (!document.hidden) qrMalen(meinCodeText(), "#kon-leinwand"); }, GS_WECHSEL);
 }
+var gsUhr = 0;
 $("#b-mein-zu").onclick = () => { teileStopp("#kon-leinwand"); $("#mein-voll").classList.add("weg"); };
 
 function kontakteZeigen() {
@@ -8570,6 +8643,7 @@ async function umzugUebernehmen(k, alt, neu, npub) {
   k.adresse = neu;
   delete k.rot;
   delete k.pq;
+  delete k.gs;
   const vorher = k.pub;
   if (vorher) k.pubs = [...new Set([vorher].concat(k.pubs || []))].slice(0, 4);
   if (/^04[0-9a-f]{128}$/.test(npub)) k.pub = npub; else delete k.pub;
