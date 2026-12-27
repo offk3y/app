@@ -25,7 +25,7 @@ function $(s) {
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const FASSUNG = "V 1.127.26.K";
+const FASSUNG = "V 1.128.26.K";
 const PRAEFIX_NACHRICHT = "QRK2.";
 const PRAEFIX_VERTEILER = "QRKV1.";
 const CHAT_SERVER = "~server", CHAT_BV = "~bv";
@@ -768,6 +768,10 @@ async function briefVomKontakt(k, sb) {
   if (briefMein() && await briefHuelle(k)) { huelleZustandSenden(k); torNeuZeigen(); return true; }
   return false;
 }
+async function briefFremdOk(adr, sb) {
+  if (!sb || typeof sb !== "object" || typeof sb.i !== "string" || !/^[0-9a-f]{16}$/.test(sb.i) || typeof sb.p !== "string" || typeof sb.s !== "string") return false;
+  try { return !!(await briefSiegelOk(sb.i, vonB64u(sb.p), vonB64u(sb.s)) && await briefScheinOk(sb.i, adr, sb.b)); } catch (x) { return false; }
+}
 async function briefGescannt(text) {
   let roh = null; try { roh = vonB64u(text.slice(6)); } catch (x) { roh = null; }
   if (!roh || roh.length !== 169) { hinweisFenster("Goldbrief", "Dieser Code ist kein gültiger Goldbrief.", "info"); return; }
@@ -1186,7 +1190,7 @@ async function paketOeffnen(text, extra) {
       if ((d.tr === 1 || d.tr === 0) && !extra && !!k.app !== (d.ap === 1)) { if (d.ap === 1) k.app = true; else delete k.app; schreib("kontakte", kontakte); }
       if ((d.tr === 1 || d.tr === 0) && !extra) standGekommen(k);
       if (d.a === "h" && !extra && d.x && d.x.sf === 1) standAntworten(k);
-      if ((d.tr === 1 || d.tr === 0) && extra && k.fremd) torFremdMerken(k.adresse, d.tr === 1);
+      if ((d.tr === 1 || d.tr === 0) && extra && k.fremd) torFremdMerken(k.adresse, d.tr === 1, d.og === 1 ? "g" : await briefFremdOk(k.adresse, d.sb) ? "b" : "");
       if (d.dw && !extra) wegNachholen(k, d.dw);
       if (d.a === "u") return { k, art: "huelle", kennung: "", zeit: 0 };
       if (d.a === "h") return { k, art: "huelle", kennung: typeof d.n === "string" ? d.n : "", zeit: Number(d.z) || 0 };
@@ -4208,6 +4212,7 @@ function gruppeRausEmpfangen(auf) {
   schreib("gruppen", gruppen);
   vorstellZeile("g:" + g.id, "„" + nameVon(auf.k.adresse, "g:" + g.id) + "“ ist aus der Gruppe ausgetreten", true);
   try { chatListeZeigen(); } catch (x) {   }
+  torNeuZeigen();
 }
 async function gruppeAustreten(adr) {
   const g = gruppeVon(adr); if (!g) return;
@@ -8445,7 +8450,7 @@ async function anmeldungMelden() {
   anmLaeuft = true;
   try {
     let ver = FASSUNG;
-    try { const v = (await caches.keys()).filter((x) => /^offkey-v\d+$/.test(x)).sort().pop(); if (v) ver = v.replace("offkey-", ""); } catch (x) {   } if (ver === FASSUNG) { const s0 = await standAusSw(); if (s0) ver = "v" + s0; }
+    try { const v = (await caches.keys()).filter((x) => /^offkey-v\d+$/.test(x)).sort((p, q) => versionVon(p) - versionVon(q)).pop(); if (v) ver = v.replace("offkey-", ""); } catch (x) {   } if (ver === FASSUNG) { const s0 = await standAusSw(); if (s0) ver = "v" + s0; }
     const d = { n: meinName, z: Date.now(), h: handyTyp(), nr: nummerMitPruef(await sicherheitsnummer(meineAdresse, meinOeffentlich)),
       sw: wort || undefined, v: ver, sp: navigator.language || "", bs: Math.round(screen.width) + "×" + Math.round(screen.height),
       app: !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches) || !!navigator.standalone, neu: !lies("anm_gemeldet", "") };
@@ -8913,7 +8918,7 @@ $("#m-problem-knopf").onclick = async () => {
       const w = await tagApi("/api/tag/werkstatt", {}, infoZeigen);
       if (!w || !w.ok || !w.wk_pub) throw (w && w.fehler) || "Server nicht erreichbar";
       let ver = FASSUNG;
-      try { const v = (await caches.keys()).filter((x) => /^offkey-v\d+$/.test(x)).sort().pop(); if (v) ver = v.replace("offkey-", ""); } catch (x) {   } if (ver === FASSUNG) { const s0 = await standAusSw(); if (s0) ver = "v" + s0; }
+      try { const v = (await caches.keys()).filter((x) => /^offkey-v\d+$/.test(x)).sort((p, q) => versionVon(p) - versionVon(q)).pop(); if (v) ver = v.replace("offkey-", ""); } catch (x) {   } if (ver === FASSUNG) { const s0 = await standAusSw(); if (s0) ver = "v" + s0; }
       let b64_bild = null;
       const appNr = (() => { try { return window.NotizenApp && typeof window.NotizenApp.fassung === "function" ? " · App A" + window.NotizenApp.fassung() : ""; } catch (x) { return ""; } })();
       const voll = text + (b64_bild ? "\n\n(Screenshot angehängt – in der Online-Werkstatt zu sehen)" : "") + "\n\n– OFFK3Y " + ver + appNr + (off ? " (OFFK3Y-Kurier)" : "");
@@ -9454,13 +9459,16 @@ async function torWechselMelden() {
   } finally { torMeldetGerade = false; }
 }
 setTimeout(torStandHolen, 3000);
-setInterval(() => { if (!document.hidden) torStandHolen(); }, 30000);
+setInterval(() => { if (!document.hidden) { torStandHolen(); try { torKopf(); } catch (x) {   } } }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) torStandHolen(true); });
 let torZeigenUhr = 0;
 var torGross;
-function torFremdMerken(a, an) {
+function torFremdMerken(a, an, gold) {
   let neu = false;
-  for (const g of gruppen) if (Array.isArray(g.m) && g.m.includes(a)) { g.tor = g.tor || {}; if (g.tor[a] !== an) { g.tor[a] = an; neu = true; } }
+  for (const g of gruppen) if (Array.isArray(g.m) && g.m.includes(a)) {
+    g.tor = g.tor || {}; if (g.tor[a] !== an) { g.tor[a] = an; neu = true; }
+    g.gold = g.gold || {}; if ((g.gold[a] || "") !== (gold || "")) { g.gold[a] = gold || ""; neu = true; }
+  }
   if (neu) { schreib("gruppen", gruppen); torNeuZeigen(); }
 }
 function torStandVon(adr) {
@@ -9480,9 +9488,22 @@ function torStandVon(adr) {
 }
 function torZeichen(adr) {
   const st = torStandVon(adr); if (st === null) return null;
+  if (istGruppe(adr)) return st ? "1" + gruppeGold(adr) : "0";
   let g = "";
   if (!istGruppe(adr)) { const k = kontakte.find((x) => x.adresse === adr); g = k && k.offline ? "g" : k && k.sb ? "b" : ""; }
   return (st ? "1" : "0") + g;
+}
+function meinGold() { return istOfflineKurier() ? "g" : briefMein() ? "b" : ""; }
+window.meinGold = meinGold;
+function gruppeGold(adr) {
+  const g = gruppeVon(adr); if (!g || !Array.isArray(g.m)) return "";
+  const alle = [meinGold()];
+  for (const a of g.m) {
+    if (a === meineAdresse) continue;
+    const k = kontakte.find((x) => x.adresse === a);
+    alle.push(k ? (k.offline ? "g" : k.sb ? "b" : "") : (g.gold && g.gold[a]) || "");
+  }
+  return alle.includes("") ? "" : alle.includes("b") ? "m" : "g";
 }
 window.torZeichen = torZeichen;
 function standVonPaket(d) {
