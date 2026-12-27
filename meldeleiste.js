@@ -10,6 +10,7 @@
   const DREIECK = '<svg viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5"/><path d="M12 17.4v.1"/></svg>';
   const UHR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path class="ml-zeiger" d="M12 12V6.8"/></svg>';
   let zeit = 0;
+  const uhrSetzen = (an) => { leiste.classList.toggle("uhr", an); document.documentElement.classList.toggle("uhr-an", an); };
   const UNTEN = "#dock, .neu-knopf, .alle-weg-knopf, .eingabe, #kon-auswahl-leiste, #chat-auswahl-leiste";
   function platz() {
     let oben = window.innerHeight;
@@ -25,7 +26,7 @@
     if (text && typeof scanAktiv !== "undefined" && scanAktiv && typeof scanText === "function") {
       scanText(String(text).replace(/\s*✓\s*$/, ""), art === "fehler" ? "fehler" : "ok"); return;
     }
-    clearTimeout(zeit); leiste.classList.remove("uhr");
+    clearTimeout(zeit); uhrSetzen(false);
     if (!text) { leiste.classList.add("weg"); return; }
     const fehler = art === "fehler";
     if ((fehler || zusatz) && typeof hinweisFenster === "function") {
@@ -46,11 +47,11 @@
   }
   window.mlUhr = function (text) {
     const an = leiste.classList.contains("uhr");
-    if (!text) { if (an) leiste.classList.add("weg"); leiste.classList.remove("uhr"); return; }
+    if (!text) { if (an) leiste.classList.add("weg"); uhrSetzen(false); return; }
     if (typeof scanAktiv !== "undefined" && scanAktiv) return;
     if (!an) {
       if (!leiste.classList.contains("weg")) return;
-      leiste.classList.remove("fehler", "weg", "an"); leiste.classList.add("uhr"); sym.innerHTML = UHR; txt.textContent = text;
+      leiste.classList.remove("fehler", "weg", "an"); uhrSetzen(true); sym.innerHTML = UHR; txt.textContent = text;
       void leiste.offsetWidth; leiste.classList.add("an");
     }
     platz();
