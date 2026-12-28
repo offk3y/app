@@ -2,7 +2,7 @@ name: Veröffentlichen (nur mit Unterschrift des Offline-Servers)
 
 on:
   schedule:
-    - cron: "3/5 * * * *"
+    - cron: "4,14,24,34,44,54 * * * *"
   workflow_dispatch:
 
 permissions: {}
