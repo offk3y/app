@@ -1,22 +1,24 @@
 # OFFK3Y-Kurier – Code-Haus
 
-Hier liegt nur das **Programm** des OFFK3Y-Kuriers für Browser und iPhone – keine Daten.
-Nachrichten gehen Ende-zu-Ende verschlüsselt über den Daten-Server offk3y.de; der Server liefert kein Programm mehr aus.
+Das Code-Haus liefert unter <https://offk3y.github.io/app/> nur das **Programm** des OFFK3Y-Kuriers für das iPhone – keine Daten.
 
-**Offline unterschrieben.** Jede Fassung steht in `siegel.txt`: die SHA-256-Prüfsumme jeder Datei, unterschrieben mit dem
-Werkstatt-Siegel (ECDSA P-256) auf einem Rechner, der nie im Internet ist. Der Kurier (`sw.js`) übernimmt eine neue Fassung nur,
-wenn Unterschrift und alle Prüfsummen stimmen und die Fassung nicht älter ist als die bisherige.
+**Ohne Unterschrift keine Veröffentlichung.** Neue Fassungen landen zuerst in [offk3y/app-eingang](https://github.com/offk3y/app-eingang).
+`pruefen.py` lässt sie nur durch, wenn
 
-Diese Fassung: `v1798391352`
+1. `siegel.txt` die Unterschrift des Offline-Servers trägt (ECDSA P-256, der Schlüssel war nie im Internet),
+2. jede Datei genau die unterschriebene SHA-256-Prüfsumme hat – auch `sw.js`, `index.html` und die Android-App,
+3. keine einzige Datei dabei ist, die nicht unterschrieben ist,
+4. die Fassung neuer ist als die veröffentlichte.
+
+Sonst bleibt die bisherige Fassung stehen.
 
 ## Selbst prüfen
 
-1. `siegel.txt` laden. Zeile 1: `OFFK3Y-SIEGEL 2`, Zeile 2: `sig <Unterschrift>` (base64url, r||s, 64 Byte),
+1. <https://offk3y.github.io/app/siegel.txt> laden. Zeile 1: `OFFK3Y-SIEGEL 2`, Zeile 2: `sig <Unterschrift>` (base64url, r||s, 64 Byte),
    danach der INHALT: `v <Fassung>` und je Datei `<sha256> <pfad>`.
-2. Unterschrift prüfen (ECDSA P-256 mit SHA-256) über den Text
-   `OKKS2|` + sha256hex(INHALT) + `|` + Fassung
-   mit dem öffentlichen Werkstatt-Siegel (roh, base64url):
+2. Unterschrift prüfen (ECDSA P-256 mit SHA-256) über den Text `OKKS2|` + sha256hex(INHALT) + `|` + Fassung mit dem öffentlichen
+   Siegel des Offline-Servers (roh, base64url):
    `BMNRDhpmtGuA-IdfqRfDyZlI5jg6M-IUqLnIdpYR-1vE47nr3ROSIXg8IBSTR8Jb0o677lsjIulzV-3cTZjT_vY`
-3. Jede Datei dieser Seite laden und ihre SHA-256 mit der Liste vergleichen (`sha256sum`).
+3. Jede Datei laden und ihre SHA-256 mit der Liste vergleichen.
 
 Weicht etwas ab: den Kurier nicht öffnen und dem OFFK3Y-Team Bescheid geben.
